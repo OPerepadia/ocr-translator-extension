@@ -101,6 +101,12 @@ export default defineConfig({
         description: "__MSG_commandTranslateScreenRegionLive__",
       },
     },
+    // Cross-origin isolation lets ONNX Runtime run OCR on several threads.
+    // Firefox does not support these keys; it uses helper workers instead.
+    ...(browser !== "firefox" && {
+      cross_origin_embedder_policy: { value: "require-corp" },
+      cross_origin_opener_policy: { value: "same-origin" },
+    }),
     // Local OCR engine (PaddleOCR) compiles packaged WASM at runtime and runs in a
     // packaged worker. No script, worker, or WASM file is fetched remotely.
     content_security_policy: {

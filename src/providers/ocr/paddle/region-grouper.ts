@@ -3,7 +3,9 @@ import type { RecognizedLine } from "./assemble";
 import { filterRecognizedLines } from "./assemble";
 import { fetchJson } from "./utils";
 import type { RgbaImage } from "./crop";
-import { createSession, ort } from "./ort-env";
+import { createSession, runTensors } from "./ort-env";
+import type { ort } from "./ort-env";
+import type { Tensors } from "./tensors";
 
 interface RegionManifest {
   version: number;
@@ -64,6 +66,8 @@ export class RegionGrouper {
   private constructor(
     private readonly manifest: RegionManifest,
     private readonly session: ort.InferenceSession,
+    /** Where the layout model is, for helper workers that load it too. */
+    readonly modelUrl: string,
   ) {}
 
   static async create(modelBaseUrl: string): Promise<RegionGrouper> {
@@ -71,11 +75,9 @@ export class RegionGrouper {
       modelBaseUrl + "model-manifest.json",
     );
     validateManifest(manifest);
-    const session = await createSession(
-      modelBaseUrl + manifest.modelPath,
-      "wasm",
-    );
-    return new RegionGrouper(manifest, session);
+    const modelUrl = modelBaseUrl + manifest.modelPath;
+    const session = await createSession(modelUrl, "wasm");
+    return new RegionGrouper(manifest, session, modelUrl);
   }
 
   get metadata() {
@@ -88,8 +90,13 @@ export class RegionGrouper {
   }
 
   /** The page's text regions (the text in speech bubbles and free text) and
-   * its speech bubbles. */
-  async detectRegions(source: RgbaImage): Promise<RegionDetection> {
+   * its speech bubbles. `run` runs the model elsewhere, such as on a helper
+   * worker; by default it runs here. */
+  async detectRegions(
+    source: RgbaImage,
+    run: (inputs: Tensors) => Promise<Tensors> = (inputs) =>
+      runTensors(this.session, inputs),
+  ): Promise<RegionDetection> {
     const [, height, width] = this.manifest.inputShape;
     const input = imageToNchw(
       source,
@@ -97,13 +104,13 @@ export class RegionGrouper {
       height,
       this.manifest.inputScale,
     );
-    const output = await this.session.run({
-      images: new ort.Tensor("float32", input, [1, 3, height, width]),
-      orig_target_sizes: new ort.Tensor(
-        "int64",
-        BigInt64Array.of(BigInt(source.width), BigInt(source.height)),
-        [1, 2],
-      ),
+    const output = await run({
+      images: { type: "float32", data: input, dims: [1, 3, height, width] },
+      orig_target_sizes: {
+        type: "int64",
+        data: BigInt64Array.of(BigInt(source.width), BigInt(source.height)),
+        dims: [1, 2],
+      },
     });
     const decode = (classIds: number[]): TextRegion[] =>
       decodeTextRegions(
@@ -126,24 +133,24 @@ export class RegionGrouper {
   }
 
   /** Group the lines by text region. Pass `detection` when it is already
-   * known, to skip running the layout model again. */
+   * known or running, to skip running the layout model again. */
   async group(
     source: RgbaImage | null,
     lines: RecognizedLine[],
-    detection?: RegionDetection,
+    detection?: RegionDetection | Promise<RegionDetection>,
   ): Promise<RegionGroupingResult> {
     const eligible = filterRecognizedLines(lines);
     if (eligible.length <= 1) {
-      return {
-        ...groupAsSingleRegion(eligible),
-        bubbles: detection?.bubbles ?? [],
-      };
+      // A detection still running is not waited for.
+      const bubbles =
+        detection instanceof Promise ? undefined : detection?.bubbles;
+      return { ...groupAsSingleRegion(eligible), bubbles: bubbles ?? [] };
     }
     if (!source) {
       throw new Error("Text-region grouping requires source image pixels.");
     }
 
-    const found = detection ?? (await this.detectRegions(source));
+    const found = await (detection ?? this.detectRegions(source));
     const grouping = groupLinesByRegions(eligible, found.regions);
     return {
       ...grouping,
