@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   configureOrt: vi.fn(),
+  defaultThreadCount: vi.fn(() => 1),
   createSession: vi.fn(),
   createRegionGrouper: vi.fn(),
   resolveBackend: vi.fn(),
@@ -10,11 +11,15 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("./ort-env", () => ({
+  compileOrtWasm: vi.fn(async () => undefined),
   configureOrt: mocks.configureOrt,
+  defaultThreadCount: mocks.defaultThreadCount,
   createSession: mocks.createSession,
   ort: {},
   resolveBackend: mocks.resolveBackend,
   runSingleInput: mocks.runSingleInput,
+  runTensors: vi.fn(),
+  useCompiledWasm: vi.fn(),
   warmUpSession: mocks.warmUpSession,
 }));
 

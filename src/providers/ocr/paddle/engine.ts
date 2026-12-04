@@ -20,20 +20,30 @@ import { makeCharAt, parseDict } from "./dict";
 import { orientedRectOfQuad } from "./geometry";
 import {
   createSession,
+  compileOrtWasm,
   configureOrt,
+  defaultThreadCount,
   ort,
   resolveBackend,
-  runSingleInput,
+  runTensors,
   type OrtBackend,
+  useCompiledWasm,
   warmUpSession,
 } from "./ort-env";
+import { runOnLanes, throwIfCancelled, type RunModel } from "./lanes";
 import { computeDetSize, imageDataToNchw, type Rgb } from "./preprocess";
 import type { InitRequest, WorkerModelConfig } from "./protocol";
+import {
+  defaultHelperCount,
+  SessionPool,
+  type Tensors,
+} from "./session-pool";
 import {
   attachBubbles,
   findEnclosingRegions,
   groupAsSingleRegion,
   RegionGrouper,
+  type RegionDetection,
   type TextRegion,
 } from "./region-grouper";
 import {
@@ -96,6 +106,7 @@ export interface RecognizeOptions {
 interface LoadedRecognizer {
   candidate: WorkerModelConfig;
   config: Manifest["recognizer"];
+  modelUrl: string;
   session: ort.InferenceSession;
   charAt: (index: number) => string | null;
 }
@@ -136,12 +147,22 @@ export class PaddleEngine {
     private readonly backend: OrtBackend,
     private readonly debug: boolean,
     private readonly detectsScripts: boolean,
+    private readonly pool: SessionPool | undefined,
+    private readonly detModelUrl: string,
   ) {}
+
+  // The layout model's run on the last helper, while it lasts.
+  private layoutRun: Promise<unknown> | undefined;
+  // Runs on this worker wait for each other, as they did before helpers.
+  private localRuns: Promise<unknown> = Promise.resolve();
 
   static async create(options: EngineOptions): Promise<PaddleEngine> {
     const debug = options.debug ?? false;
     const startedAt = now();
-    configureOrt(options.wasmBaseUrl);
+    const threads = defaultThreadCount();
+    configureOrt(options.wasmBaseUrl, threads);
+    // Compiled here once; helpers reuse it instead of compiling their own.
+    const wasmModule = await compileOrtWasm(options.wasmBaseUrl);
 
     // Probe WebGPU while the manifest and dict load; only the sessions need it.
     const backendPromise = resolveBackend(options.backend);
@@ -161,17 +182,23 @@ export class PaddleEngine {
       );
     }
 
+    const recModelUrl =
+      options.model.modelBaseUrl + manifest.recognizer.modelPath;
     // ORT's WebGPU and WASM providers share one runtime but initialize under
     // separate backend names. Finish one cold-start before mixing providers.
-    const detSession = await createSession(
-      options.model.modelBaseUrl + manifest.detector.modelPath,
-      backend,
-    );
+    const detModelUrl =
+      options.model.modelBaseUrl + manifest.detector.modelPath;
+    // ORT loads its WASM with the first session. Undone after it either way,
+    // so that a failed start does not leave the patch for other code.
+    const restoreWasm = wasmModule ? useCompiledWasm(wasmModule) : undefined;
+    let detSession: ort.InferenceSession;
+    try {
+      detSession = await createSession(detModelUrl, backend);
+    } finally {
+      restoreWasm?.();
+    }
     const [recSession, regionGrouper] = await Promise.all([
-      createSession(
-        options.model.modelBaseUrl + manifest.recognizer.modelPath,
-        backend,
-      ),
+      createSession(recModelUrl, backend),
       RegionGrouper.create(options.layoutModelBaseUrl),
     ]);
     if (backend === "webgpu") {
@@ -180,6 +207,7 @@ export class PaddleEngine {
     const primaryRecognizer: LoadedRecognizer = {
       candidate: options.model,
       config: manifest.recognizer,
+      modelUrl: recModelUrl,
       session: recSession,
       charAt: makeCharAt(dict),
     };
@@ -207,6 +235,25 @@ export class PaddleEngine {
       );
     }
 
+    // With ORT's own threads, helpers were slower in tests. WebGPU runs on the
+    // GPU, where more workers would only compete for it.
+    const helperCount = threads > 1 ? 0 : defaultHelperCount();
+    const pool =
+      backend === "wasm" && helperCount > 0 && typeof Worker !== "undefined"
+        ? new SessionPool({
+            size: helperCount,
+            wasmBaseUrl: options.wasmBaseUrl,
+            wasmModule,
+          })
+        : undefined;
+    // Not awaited: lines are read here until the helpers are ready.
+    pool?.prepare(recModelUrl);
+    pool?.prepare(regionGrouper.modelUrl, 1);
+    if (manifest.detector.rotatedRegions) {
+      // Regions are detected again, turned, on the helpers.
+      pool?.prepare(detModelUrl);
+    }
+
     return new PaddleEngine(
       manifest.detector,
       detSession,
@@ -218,6 +265,8 @@ export class PaddleEngine {
       backend,
       debug,
       Boolean(options.scriptModelBaseUrl),
+      pool,
+      detModelUrl,
     );
   }
 
@@ -230,6 +279,7 @@ export class PaddleEngine {
   ): Promise<PipelineOcrResult> {
     const startedAt = now();
     const bitmap = await createImageBitmap(blob);
+    this.layoutRun = undefined;
     try {
       if (this.debug) {
         console.log(
@@ -263,7 +313,15 @@ export class PaddleEngine {
       // Found before recognition, so that progress can count the regions too.
       const detection =
         readsRegions && sourceImageData
-          ? await this.regionGrouper.detectRegions(sourceImageData)
+          ? await this.inTurn(() =>
+              this.regionGrouper.detectRegions(sourceImageData),
+            )
+          : undefined;
+      // The layout model needs only the image, so a helper can run it while
+      // the lines are read.
+      const pendingLayout =
+        !single && !detection && boxes.length > 1
+          ? this.startLayout(sourceImageData)
           : undefined;
       const regions = detection?.regions;
       // A region around several others would read their text a second time.
@@ -316,7 +374,11 @@ export class PaddleEngine {
       const groupingStartedAt = now();
       const grouping = single
         ? groupAsSingleRegion(lines)
-        : await this.regionGrouper.group(sourceImageData, lines, detection);
+        : await this.regionGrouper.group(
+            sourceImageData,
+            lines,
+            detection ?? pendingLayout,
+          );
       throwIfCancelled(isCancelled);
       if (this.debug) {
         console.log(
@@ -370,6 +432,7 @@ export class PaddleEngine {
   }
 
   dispose(): void {
+    this.pool?.dispose();
     void this.detSession.release();
     this.regionGrouper.dispose();
     for (const recognizer of this.recognizers.values()) {
@@ -382,11 +445,38 @@ export class PaddleEngine {
       .catch(() => {});
   }
 
+  /** Start the layout model on a helper, if there is one. Returns a function
+   * that gets its result; it runs the model here only when called. */
+  private startLayout(
+    source: RgbaImage | null,
+  ): (() => Promise<RegionDetection>) | undefined {
+    const pool = this.pool;
+    const grouper = this.regionGrouper;
+    if (!source) {
+      return undefined;
+    }
+    const here = () => this.inTurn(() => grouper.detectRegions(source));
+    if (!pool) {
+      return here;
+    }
+    const onHelper = grouper.detectRegions(source, (inputs) =>
+      pool.run(grouper.modelUrl, inputs),
+    );
+    // Also marks a failure handled, for when grouping does not ask.
+    this.layoutRun = onHelper.catch(() => {});
+    return () => onHelper.catch(here);
+  }
+
   /** Detector boxes in the bitmap's coordinates. With `enlargeUpTo`, the
    * bitmap is enlarged by up to that factor, within maxSideLength, and padded
    * rather than stretched to the detector's multiple of 32: on a small crop,
-   * squeezing by a few pixels merges neighbouring lines. */
-  private async detect(bitmap: ImageBitmap, enlargeUpTo?: number) {
+   * squeezing by a few pixels merges neighbouring lines. `run` runs the
+   * detector elsewhere, such as on a helper worker. */
+  private async detect(
+    bitmap: ImageBitmap,
+    enlargeUpTo?: number,
+    run: RunModel = (inputs) => this.runLocal(this.detSession, inputs),
+  ) {
     const det = this.detector;
     let width: number;
     let height: number;
@@ -412,13 +502,21 @@ export class PaddleEngine {
     }
 
     const imageData = resizeToImageData(bitmap, width, height, inputW, inputH);
-    const tensor = new ort.Tensor(
-      "float32",
-      imageDataToNchw(imageData.data, inputW, inputH, det.mean, det.std),
-      [1, 3, inputH, inputW],
-    );
-
-    const output = await runSingleInput(this.detSession, tensor);
+    const session = this.detSession;
+    const outputs = await run({
+      [session.inputNames[0]]: {
+        type: "float32",
+        data: imageDataToNchw(
+          imageData.data,
+          inputW,
+          inputH,
+          det.mean,
+          det.std,
+        ),
+        dims: [1, 3, inputH, inputW],
+      },
+    });
+    const output = outputs[session.outputNames[0]];
     const probMap = output.data as Float32Array;
     const mapH = output.dims[2];
     const mapW = output.dims[3];
@@ -539,11 +637,8 @@ export class PaddleEngine {
     }
 
     try {
-      return await classifier.detect(
-        source,
-        boxes,
-        maxImageWidth,
-        isCancelled,
+      return await this.inTurn(() =>
+        classifier.detect(source, boxes, maxImageWidth, isCancelled),
       );
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
@@ -577,11 +672,25 @@ export class PaddleEngine {
     isCancelled: () => boolean,
     onProgress?: (line: number, lineCount: number) => void,
   ): Promise<RecognizedLine[]> {
+    const readings = await this.onLanes(
+      boxes.length,
+      recognizer,
+      (index, run) => this.recognizeLine(source, boxes[index], recognizer, run),
+      isCancelled,
+      (index) => onProgress?.(index + 1, boxes.length),
+    );
+    return this.toLines(boxes, readings, recognizer);
+  }
+
+  /** The lines that have text, in the order of `boxes`. */
+  private toLines(
+    boxes: DetectedBox[],
+    readings: LineRecognition[],
+    recognizer: LoadedRecognizer,
+  ): RecognizedLine[] {
     const lines: RecognizedLine[] = [];
     for (const [index, box] of boxes.entries()) {
-      throwIfCancelled(isCancelled);
-      onProgress?.(index + 1, boxes.length);
-      const recognized = await this.recognizeLine(source, box, recognizer);
+      const recognized = readings[index];
       if (this.debug) {
         const { x, y, width, height } = box.bbox;
         console.log(
@@ -603,6 +712,46 @@ export class PaddleEngine {
     return lines;
   }
 
+  /** Run `count` tasks here and on the helper workers at once; see
+   * `runOnLanes`. `model` is the model the tasks run. */
+  private onLanes<T>(
+    count: number,
+    model: { modelUrl: string; session: ort.InferenceSession },
+    task: (index: number, run: RunModel) => Promise<T>,
+    isCancelled: () => boolean,
+    onStart?: (index: number) => void,
+  ): Promise<T[]> {
+    return runOnLanes({
+      count,
+      local: (inputs) => this.runLocal(model.session, inputs),
+      helpers: count > 0 ? (this.pool?.lanes(model.modelUrl) ?? []) : [],
+      // The last helper runs the layout model first.
+      lastHelperBusy: this.layoutRun,
+      task,
+      isCancelled,
+      onStart,
+      onHelperError: (error) => {
+        if (this.debug) {
+          console.warn(`${LOG_PREFIX} helper worker failed`, error);
+        }
+      },
+    });
+  }
+
+  private runLocal(
+    session: ort.InferenceSession,
+    inputs: Tensors,
+  ): Promise<Tensors> {
+    return this.inTurn(() => runTensors(session, inputs));
+  }
+
+  /** Start `work` once the earlier local runs are done. */
+  private inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const run = this.localRuns.then(work);
+    this.localRuns = run.catch(() => {});
+    return run;
+  }
+
   /** The frame this line's boxes are squared to, and whether the recognizer had
    * to turn the crop upright to read it. Derived from the detector's quad alone,
    * so the line's own box and its characters' cannot disagree. */
@@ -620,8 +769,9 @@ export class PaddleEngine {
    * closely set columns across, row by row; turned, it finds the columns. A
    * region keeps whichever reading has more confident text, so a horizontal
    * line stays as the page read it. Lines outside the regions are kept.
-   * `onProgress` gets the number of regions read so far, with fractions for
-   * the lines of the region being read. */
+   * All regions are detected first, then all their lines read, so that the
+   * helper workers share both steps. `onProgress` goes from 0 to the region
+   * count: the first half as regions are detected, the rest as lines are read. */
   private async readRotatedRegions(
     source: RgbaImage,
     readable: TextRegion[],
@@ -632,20 +782,41 @@ export class PaddleEngine {
   ): Promise<RecognizedLine[]> {
     const regionOfLine = pageLines.map((line) => regionOf(line.bbox, readable));
     const lines = pageLines.filter((_, index) => regionOfLine[index] === -1);
-    for (const [index, region] of readable.entries()) {
-      throwIfCancelled(isCancelled);
+    const half = readable.length / 2;
+    let detected = 0;
+    const turned = await this.onLanes(
+      readable.length,
+      { modelUrl: this.detModelUrl, session: this.detSession },
+      async (index, run) => {
+        // The crop's margin can take in a neighbouring region, and regions can
+        // overlap. A line belongs to the region its page reading would.
+        const boxes = (
+          await this.detectRotated(source, readable[index].bbox, run)
+        ).filter((box) => regionOf(box.bbox, readable) === index);
+        // Counted when done: with helpers, all regions start at once.
+        onProgress?.((half * ++detected) / readable.length);
+        return boxes;
+      },
+      isCancelled,
+    );
+    const boxes = turned.flat();
+    const regionOfBox = turned.flatMap((regionBoxes, index) =>
+      regionBoxes.map(() => index),
+    );
+    const readings = await this.onLanes(
+      boxes.length,
+      recognizer,
+      (index, run) => this.recognizeLine(source, boxes[index], recognizer, run),
+      isCancelled,
+      (index) => onProgress?.(half + (half * (index + 1)) / (boxes.length + 1)),
+    );
+    for (const index of readable.keys()) {
       const page = pageLines.filter((_, line) => regionOfLine[line] === index);
-      // The crop's margin can take in a neighbouring region, and regions can
-      // overlap. A line belongs to the region its page reading would.
-      const boxes = (await this.detectRotated(source, region.bbox)).filter(
-        (box) => regionOf(box.bbox, readable) === index,
-      );
-      const rotated = await this.recognizeAllLines(
-        source,
-        boxes,
+      const inRegion = (_: unknown, box: number) => regionOfBox[box] === index;
+      const rotated = this.toLines(
+        boxes.filter(inRegion),
+        readings.filter(inRegion),
         recognizer,
-        isCancelled,
-        (line, lineCount) => onProgress?.(index + line / (lineCount + 1)),
       );
       const keepsRotated = readingScore(rotated) > readingScore(page);
       if (this.debug) {
@@ -654,8 +825,8 @@ export class PaddleEngine {
         );
       }
       lines.push(...(keepsRotated ? rotated : page));
-      onProgress?.(index + 1);
     }
+    onProgress?.(readable.length);
     return lines;
   }
 
@@ -664,6 +835,7 @@ export class PaddleEngine {
   private async detectRotated(
     source: RgbaImage,
     region: Rect,
+    run: RunModel,
   ): Promise<DetectedBox[]> {
     const crop = regionCrop(region, source);
     const turned = rotate90CounterClockwise(cropRect(source, crop));
@@ -675,7 +847,7 @@ export class PaddleEngine {
       ),
     );
     try {
-      return (await this.detect(bitmap, REGION_ENLARGEMENT)).map((box) =>
+      return (await this.detect(bitmap, REGION_ENLARGEMENT, run)).map((box) =>
         toPageBox(box, crop),
       );
     } finally {
@@ -707,6 +879,7 @@ export class PaddleEngine {
     source: RgbaImage | null,
     box: DetectedBox,
     recognizer: LoadedRecognizer,
+    run: RunModel,
   ): Promise<LineRecognition> {
     if (!source) {
       throw new Error("PP-OCRv6 source image is not available.");
@@ -727,19 +900,21 @@ export class PaddleEngine {
         `${LOG_PREFIX} rec input hit maxImageWidth (${rec.maxImageWidth}px); a wide line may be horizontally squished`,
       );
     }
-    const tensor = new ort.Tensor(
-      "float32",
-      imageDataToNchw(
-        imageData.data,
-        imageData.width,
-        imageData.height,
-        rec.mean,
-        rec.std,
-      ),
-      [1, 3, imageData.height, imageData.width],
-    );
-
-    const output = await runSingleInput(recognizer.session, tensor);
+    const { session } = recognizer;
+    const outputs = await run({
+      [session.inputNames[0]]: {
+        type: "float32",
+        data: imageDataToNchw(
+          imageData.data,
+          imageData.width,
+          imageData.height,
+          rec.mean,
+          rec.std,
+        ),
+        dims: [1, 3, imageData.height, imageData.width],
+      },
+    });
+    const output = outputs[session.outputNames[0]];
     const timeSteps = output.dims[1];
     const numClasses = output.dims[2];
     // PP-OCRv6 rec exports with a final softmax -> output is already probabilities.
@@ -784,13 +959,15 @@ async function loadRecognizer(
   const manifest = await fetchJson<Manifest>(
     model.modelBaseUrl + "model-manifest.json",
   );
+  const modelUrl = model.modelBaseUrl + manifest.recognizer.modelPath;
   const [dictText, session] = await Promise.all([
     fetchText(model.modelBaseUrl + manifest.recognizer.dictPath),
-    createSession(model.modelBaseUrl + manifest.recognizer.modelPath, backend),
+    createSession(modelUrl, backend),
   ]);
   return {
     candidate: model,
     config: manifest.recognizer,
+    modelUrl,
     session,
     charAt: makeCharAt(parseDict(dictText)),
   };
@@ -816,12 +993,6 @@ async function warmUpWebGpu(
   }
   if (debug) {
     console.log(`${LOG_PREFIX} WebGPU warm-up took ${elapsed(startedAt)}`);
-  }
-}
-
-function throwIfCancelled(isCancelled: () => boolean): void {
-  if (isCancelled()) {
-    throw new DOMException("Aborted", "AbortError");
   }
 }
 

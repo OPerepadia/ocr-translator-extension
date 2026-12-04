@@ -5,6 +5,9 @@
 Firefox: MV3 event page; OCR worker runs directly.
 Chrome: MV3 service worker + offscreen document.
 
+OCR threads: Chrome uses ONNX Runtime threads (cross-origin isolated); Firefox
+uses helper workers. See `docs/OCR-THREADS.md` before changing either.
+
 Content UI runs in a WXT shadow root; keep styles in `src/entrypoints/content/style.css`.
 
 ## Tests
