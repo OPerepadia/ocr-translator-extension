@@ -132,25 +132,27 @@ export class RegionGrouper {
     };
   }
 
-  /** Group the lines by text region. Pass `detection` when it is already
-   * known or running, to skip running the layout model again. */
+  /** Group the lines by text region. `detection` is the layout model's result,
+   * or a function that gets it, called only if the grouping needs it. */
   async group(
     source: RgbaImage | null,
     lines: RecognizedLine[],
-    detection?: RegionDetection | Promise<RegionDetection>,
+    detection?: RegionDetection | (() => Promise<RegionDetection>),
   ): Promise<RegionGroupingResult> {
     const eligible = filterRecognizedLines(lines);
     if (eligible.length <= 1) {
-      // A detection still running is not waited for.
       const bubbles =
-        detection instanceof Promise ? undefined : detection?.bubbles;
+        typeof detection === "function" ? undefined : detection?.bubbles;
       return { ...groupAsSingleRegion(eligible), bubbles: bubbles ?? [] };
     }
     if (!source) {
       throw new Error("Text-region grouping requires source image pixels.");
     }
 
-    const found = await (detection ?? this.detectRegions(source));
+    const found =
+      typeof detection === "function"
+        ? await detection()
+        : (detection ?? (await this.detectRegions(source)));
     const grouping = groupLinesByRegions(eligible, found.regions);
     return {
       ...grouping,

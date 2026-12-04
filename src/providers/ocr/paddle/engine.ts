@@ -308,7 +308,9 @@ export class PaddleEngine {
       // Found before recognition, so that progress can count the regions too.
       const detection =
         readsRegions && sourceImageData
-          ? await this.regionGrouper.detectRegions(sourceImageData)
+          ? await this.inTurn(() =>
+              this.regionGrouper.detectRegions(sourceImageData),
+            )
           : undefined;
       // The layout model needs only the image, so a helper can run it while
       // the lines are read.
@@ -438,26 +440,26 @@ export class PaddleEngine {
       .catch(() => {});
   }
 
-  /** Run the layout model on a helper worker, or here if the helper fails.
-   * Undefined without helpers, so grouping runs it here when needed. */
+  /** Start the layout model on a helper, if there is one. Returns a function
+   * that gets its result; it runs the model here only when called. */
   private startLayout(
     source: RgbaImage | null,
-  ): Promise<RegionDetection> | undefined {
+  ): (() => Promise<RegionDetection>) | undefined {
     const pool = this.pool;
     const grouper = this.regionGrouper;
-    if (!pool || !source) {
+    if (!source) {
       return undefined;
+    }
+    const here = () => this.inTurn(() => grouper.detectRegions(source));
+    if (!pool) {
+      return here;
     }
     const onHelper = grouper.detectRegions(source, (inputs) =>
       pool.run(grouper.modelUrl, inputs),
     );
+    // Also marks a failure handled, for when grouping does not ask.
     this.layoutRun = onHelper.catch(() => {});
-    const layout = onHelper.catch(() =>
-      this.inTurn(() => grouper.detectRegions(source)),
-    );
-    // Marked handled, for when the recognition stops before grouping.
-    layout.catch(() => {});
-    return layout;
+    return () => onHelper.catch(here);
   }
 
   /** Detector boxes in the bitmap's coordinates. With `enlargeUpTo`, the
@@ -630,11 +632,8 @@ export class PaddleEngine {
     }
 
     try {
-      return await classifier.detect(
-        source,
-        boxes,
-        maxImageWidth,
-        isCancelled,
+      return await this.inTurn(() =>
+        classifier.detect(source, boxes, maxImageWidth, isCancelled),
       );
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {

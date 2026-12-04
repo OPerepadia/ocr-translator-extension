@@ -51,6 +51,10 @@ After that, it only hands out lines. If the helpers are not ready yet, as on
 the first run, the OCR worker reads lines itself and the helpers join when
 they are ready.
 
+Every model run on the OCR worker goes through `inTurn()` in `engine.ts`, so
+runs there happen one at a time. ONNX Runtime can fail when several runs in
+one worker overlap.
+
 ### Helper count and memory
 
 `defaultHelperCount()` in `session-pool.ts` starts one helper per physical core
