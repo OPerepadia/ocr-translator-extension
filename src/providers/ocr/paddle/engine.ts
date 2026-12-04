@@ -163,9 +163,6 @@ export class PaddleEngine {
     configureOrt(options.wasmBaseUrl, threads);
     // Compiled here once; helpers reuse it instead of compiling their own.
     const wasmModule = await compileOrtWasm(options.wasmBaseUrl);
-    if (wasmModule) {
-      useCompiledWasm(wasmModule);
-    }
 
     // Probe WebGPU while the manifest and dict load; only the sessions need it.
     const backendPromise = resolveBackend(options.backend);
@@ -191,7 +188,15 @@ export class PaddleEngine {
     // separate backend names. Finish one cold-start before mixing providers.
     const detModelUrl =
       options.model.modelBaseUrl + manifest.detector.modelPath;
-    const detSession = await createSession(detModelUrl, backend);
+    // ORT loads its WASM with the first session. Undone after it either way,
+    // so that a failed start does not leave the patch for other code.
+    const restoreWasm = wasmModule ? useCompiledWasm(wasmModule) : undefined;
+    let detSession: ort.InferenceSession;
+    try {
+      detSession = await createSession(detModelUrl, backend);
+    } finally {
+      restoreWasm?.();
+    }
     const [recSession, regionGrouper] = await Promise.all([
       createSession(recModelUrl, backend),
       RegionGrouper.create(options.layoutModelBaseUrl),

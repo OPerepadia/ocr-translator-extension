@@ -47,14 +47,18 @@ export async function compileOrtWasm(
 
 /** Make ORT start from `module` instead of compiling the file again. ORT has
  * no option for this, so this replaces the browser call it makes, once. Call
- * before the first session. */
-export function useCompiledWasm(module: WebAssembly.Module): void {
+ * before the first session; the returned function undoes it if ORT did not
+ * make the call. */
+export function useCompiledWasm(module: WebAssembly.Module): () => void {
   const original = WebAssembly.instantiateStreaming;
   WebAssembly.instantiateStreaming = async (source, imports) => {
     WebAssembly.instantiateStreaming = original;
     // ORT fetched the file already; its body is not needed.
     Promise.resolve(source).catch(() => {});
     return { instance: await WebAssembly.instantiate(module, imports), module };
+  };
+  return () => {
+    WebAssembly.instantiateStreaming = original;
   };
 }
 
