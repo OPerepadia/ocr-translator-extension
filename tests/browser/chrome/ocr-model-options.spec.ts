@@ -90,9 +90,18 @@ test("the popup switches the OCR model and drops unreadable languages", async ()
     await expect(model).toHaveValue("paddle");
     await expect(language).toHaveValue("ru");
 
-    await popup.getByRole("button", { name: /PP-OCRv6 \/ v5/ }).click();
-    await popup.getByRole("option", { name: "PP-OCRv6 Manga" }).click();
+    // The row opens its choices below it and closes after a pick.
+    const modelRow = popup.locator('[aria-controls="ocr-provider-choices"]');
+    await expect(modelRow).toContainText("PP-OCRv6 / v5");
+    await modelRow.click();
+    await expect(modelRow).toHaveAttribute("aria-expanded", "true");
+    await popup
+      .locator("#ocr-provider-choices")
+      .getByText("PP-OCRv6 Manga", { exact: true })
+      .click();
 
+    await expect(modelRow).toHaveAttribute("aria-expanded", "false");
+    await expect(modelRow).toContainText("PP-OCRv6 Manga");
     await expect(model).toHaveValue("paddle-manga");
     await expect(language).toHaveValue("auto");
     const offered = await language

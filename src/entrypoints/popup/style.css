@@ -16,7 +16,10 @@
   --danger-bg: #fef2f2;
   --control-bg: #ffffff;
   --hover-bg: rgba(33, 32, 28, 0.06);
+  /* A tint on the white page looks beige, so the light card uses only its border. */
+  --card-bg: var(--bg);
   --segmented-thumb: var(--control-bg);
+  --segmented-track: color-mix(in srgb, var(--text) 6%, transparent);
   --accent-text: #3269bd;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f6a5e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
@@ -36,7 +39,9 @@
     --danger-bg: rgba(127, 29, 29, 0.28);
     --control-bg: #20252a;
     --hover-bg: rgba(231, 237, 242, 0.08);
+    --card-bg: #1c2024;
     --segmented-thumb: color-mix(in srgb, var(--text) 16%, var(--control-bg));
+    --segmented-track: color-mix(in srgb, var(--text) 9%, transparent);
     --accent-text: #8ab4f3;
     --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3adb6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
@@ -133,9 +138,9 @@ select {
   display: grid;
   min-width: 0;
   gap: 8px;
-  color: color-mix(in srgb, var(--muted) 85%, var(--text));
+  color: var(--text);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .field:nth-of-type(1) {
@@ -154,25 +159,150 @@ select {
   justify-self: end;
 }
 
-/* The first fieldset here, so it also matches .field:nth-of-type(1). */
-.popup-fields > .display-mode-field {
-  grid-area: auto / 1 / auto / -1;
-  margin: 0;
-  border: 0;
-  padding: 0;
+/* Model, translator, display mode and hover button, one setting per row. */
+.settings-card {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card-bg);
 }
 
-.display-mode-field > legend {
-  margin-bottom: 8px;
-  padding: 0;
+.settings-card > * + * {
+  border-top: 1px solid var(--border);
+}
+
+.settings-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 6px 6px 12px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* Plain muted icon at the start of a row. */
+.settings-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--muted);
+}
+
+.settings-icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.settings-label {
+  flex: 1;
+  min-width: 0;
+}
+
+label.settings-row:has(.switch) {
+  cursor: pointer;
+}
+
+/* A row that opens its choices below it, like the overlay menu. */
+.settings-group-head {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  padding-right: 12px;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-group-head:hover:not(:disabled) {
+  background: var(--hover-bg);
+}
+
+.settings-group-head:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.settings-value {
+  overflow: hidden;
+  max-width: 50%;
+  color: var(--text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Points right when closed and down when open. */
+.settings-chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted);
+  transform: rotate(-90deg);
+}
+
+.settings-group-head[aria-expanded="true"] .settings-chevron {
+  transform: none;
+}
+
+.settings-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 6px 6px 30px;
+}
+
+.settings-choice {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 32px;
+  border-radius: 6px;
+  padding: 0 8px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.settings-choice:hover {
+  background: var(--hover-bg);
+}
+
+/* Hidden but focusable, so arrow keys still move between the choices. */
+.settings-choice input {
+  position: absolute;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.settings-check {
+  display: inline-flex;
+  flex: none;
+  color: var(--accent-text);
+}
+
+/* An unchosen item keeps the check's space so labels stay aligned. */
+.settings-choice:has(input:not(:checked)) .settings-check {
+  visibility: hidden;
+}
+
+.settings-choice:has(input:checked) {
+  font-weight: 500;
 }
 
 .segmented {
   display: grid;
+  flex: none;
   grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 3px;
-  background: color-mix(in srgb, var(--text) 9%, transparent);
+  padding: 2px;
+  background: var(--segmented-track);
 }
 
 .segmented label {
@@ -180,8 +310,8 @@ select {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 30px;
+  height: 26px;
+  padding: 0 8px;
   border-radius: 6px;
   color: var(--muted);
   font-size: 13px;
@@ -198,12 +328,6 @@ select {
   cursor: pointer;
 }
 
-.segmented svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-}
-
 .segmented label:hover {
   color: var(--text);
 }
@@ -214,36 +338,20 @@ select {
     0 1px 2px rgba(0, 0, 0, 0.14),
     0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent);
   color: var(--text);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .segmented label:has(input:focus-visible) {
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
-.popup-toggle {
-  display: flex;
-  grid-column: 1 / -1;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 36px;
-  border-radius: 8px;
-  padding: 0 10px 0 12px;
-  background: color-mix(in srgb, var(--text) 9%, transparent);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.popup-toggle input {
+.switch {
   appearance: none;
   position: relative;
   flex: none;
-  width: 34px;
-  height: 18px;
-  margin: 0;
+  width: 38px;
+  height: 22px;
+  margin: 0 4px 0 0;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
   background: var(--hover-bg);
@@ -253,13 +361,13 @@ select {
     border-color 0.15s ease;
 }
 
-.popup-toggle input::before {
+.switch::before {
   content: "";
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: var(--muted);
   transition:
@@ -267,17 +375,18 @@ select {
     background 0.15s ease;
 }
 
-.popup-toggle input:checked {
+.switch:checked {
   border-color: var(--primary-bg);
   background: var(--primary-bg);
 }
 
-.popup-toggle input:checked::before {
+.switch:checked::before {
   background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
   transform: translateX(16px);
 }
 
-.popup-toggle input:disabled {
+.switch:disabled {
   opacity: 0.6;
   cursor: default;
 }
@@ -322,115 +431,6 @@ select:disabled,
 .icon-button:disabled {
   opacity: 0.6;
   cursor: default;
-}
-
-.ocr-translate-popup-langpill {
-  position: relative;
-  display: block;
-}
-
-.ocr-translate-popup-langpill-button {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  height: 36px;
-  border: 1px solid var(--border-strong);
-  border-radius: 6px;
-  padding: 0 10px;
-  background-color: var(--control-bg);
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.ocr-translate-popup-langpill-button:hover {
-  border-color: var(--muted);
-}
-
-.ocr-translate-popup-langpill-chevron {
-  display: inline-flex;
-  flex: none;
-  color: var(--muted);
-}
-
-.ocr-translate-option-main {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  min-width: 0;
-}
-
-.ocr-translate-option-main > span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ocr-translate-option-icon {
-  display: inline-flex;
-  flex: none;
-  color: var(--muted);
-}
-
-.ocr-translate-option-icon svg {
-  display: block;
-  width: 16px;
-  height: 16px;
-}
-
-@media (prefers-color-scheme: dark) {
-  .ocr-provider-icon-deepl {
-    fill: #a8c0dc;
-  }
-}
-
-.ocr-translate-popup-langpill-list {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  left: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  padding: 4px;
-  border: 1px solid var(--border-strong);
-  border-radius: 6px;
-  background: var(--control-bg);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
-}
-
-.ocr-translate-popup-langpill-items {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.ocr-translate-popup-langpill-item {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  border: none;
-  border-radius: 4px;
-  padding: 7px 8px;
-  background: none;
-  color: var(--text);
-  font-size: 14px;
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.ocr-translate-popup-langpill-item:hover,
-.ocr-translate-popup-langpill-item.is-active {
-  background: var(--hover-bg);
-}
-
-.ocr-translate-popup-langpill-item.is-selected {
-  color: var(--accent-text);
-  font-weight: 600;
 }
 
 .popup-actions {
@@ -512,14 +512,15 @@ select:disabled,
 
 .icon-button:focus-visible,
 select:focus-visible,
-.popup-toggle input:focus-visible,
-.ocr-translate-popup-langpill-button:focus-visible,
+.switch:focus-visible,
 .popup-actions button:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
-.ocr-translate-popup-langpill-item:focus-visible {
+.settings-group-head:focus-visible,
+.settings-choice:has(input:focus-visible) {
+  outline: 3px solid var(--focus-ring);
   outline-offset: -3px;
 }
 

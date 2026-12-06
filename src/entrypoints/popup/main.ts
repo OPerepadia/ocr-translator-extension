@@ -33,20 +33,28 @@ import {
 } from "@/shared/storage";
 import type { Settings } from "@/shared/types";
 import {
+  DISPLAY_MODE_ICON,
+  IMAGE_ICON,
   LIVE_ICON,
-  OVERLAY_ICON,
-  PANEL_ICON,
+  RECOGNIZE_TEXT_ICON,
   SELECT_AREA_ICON,
   SETTINGS_ICON,
-  translationProviderIcon,
+  TRANSLATE_ICON,
 } from "@/entrypoints/content/icons";
 import { languageName } from "@/entrypoints/content/language-picker";
-import { replaceSelectWithOptionPicker } from "@/entrypoints/content/option-picker";
+import { fillChoicesFromSelect, initChoiceGroups } from "./choice-group";
 import {
   getStartLiveSelectionShortcut,
   getStartSelectionShortcut,
 } from "@/shared/shortcut";
 import "./style.css";
+
+const SETTINGS_ROW_ICONS: Record<string, string> = {
+  recognize: RECOGNIZE_TEXT_ICON,
+  translate: TRANSLATE_ICON,
+  display: DISPLAY_MODE_ICON,
+  image: IMAGE_ICON,
+};
 
 const settingsRepository = createSettingsRepository();
 let currentSettings: Settings;
@@ -61,12 +69,12 @@ async function initPopup(): Promise<void> {
   elements.openSettings.innerHTML = SETTINGS_ICON;
   requiredElement("select-area-main", HTMLElement).insertAdjacentHTML("afterbegin", SELECT_AREA_ICON);
   requiredElement("live-translate-main", HTMLElement).insertAdjacentHTML("afterbegin", LIVE_ICON);
-  for (const input of elements.displayModeInputs) {
-    input.insertAdjacentHTML(
-      "afterend",
-      input.value === "panel" ? PANEL_ICON : OVERLAY_ICON,
-    );
+  for (const icon of document.querySelectorAll<HTMLElement>("[data-row-icon]")) {
+    icon.innerHTML = SETTINGS_ROW_ICONS[icon.dataset.rowIcon ?? ""] ?? "";
   }
+  const refreshChoiceGroups = initChoiceGroups(
+    requiredElement("settings-card", HTMLElement),
+  );
   elements.openSettings.addEventListener("click", () => {
     void openSettings(elements);
   });
@@ -89,9 +97,10 @@ async function initPopup(): Promise<void> {
       true,
     );
     fillOcrProviderSelect(elements.ocrProvider, settings.ocr.providerId);
-    replaceSelectWithOptionPicker(elements.ocrProvider, {
-      title: (current) => t("panelOcrModel", current.label),
-    });
+    fillChoicesFromSelect(
+      elements.ocrProvider,
+      requiredElement("ocr-provider-choices", HTMLElement),
+    );
     fillLanguageSelect(
       elements.targetLanguage,
       translationTargetLanguages(settings.translation.providerId),
@@ -101,13 +110,14 @@ async function initPopup(): Promise<void> {
       elements.translationProvider,
       settings.translation.providerId,
     );
-    replaceSelectWithOptionPicker(elements.translationProvider, {
-      icon: translationProviderIcon,
-      title: (current) => t("panelTranslationProvider", current.label),
-    });
+    fillChoicesFromSelect(
+      elements.translationProvider,
+      requiredElement("translation-provider-choices", HTMLElement),
+    );
     for (const input of elements.displayModeInputs) {
       input.checked = input.value === displayMode;
     }
+    refreshChoiceGroups();
     elements.imageHoverButton.checked = imageHoverButton;
 
     elements.controls.addEventListener("change", () => {
