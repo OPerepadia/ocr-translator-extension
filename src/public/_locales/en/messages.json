@@ -154,7 +154,7 @@
     "description": "Origin is the HTTP request header name; keep it unchanged."
   },
   "optionsRemoveOriginHeaderHint": {
-    "message": "For Ollama only. Removes the Origin request header to prevent HTTP 403 Forbidden errors when requests are sent from the extension."
+    "message": "Turn this on for Ollama, or if the server returns HTTP 403 Forbidden. It removes the Origin request header, which some servers use to block requests from browser extensions."
   },
   "optionsEndpointUrl": {
     "message": "Endpoint URL",

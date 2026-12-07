@@ -135,7 +135,7 @@
     "message": "Удалять заголовок Origin"
   },
   "optionsRemoveOriginHeaderHint": {
-    "message": "Только для Ollama. Удаляет заголовок Origin из запросов, чтобы избежать ошибки HTTP 403 Forbidden при отправке запросов из расширения."
+    "message": "Включите для Ollama или если сервер возвращает HTTP 403 Forbidden. Удаляет заголовок запроса Origin, по которому некоторые серверы блокируют запросы от расширений браузера."
   },
   "optionsEndpointUrl": {
     "message": "URL конечной точки"

@@ -209,7 +209,7 @@ for a walkthrough.
 |---|---|
 | Couldn't reach the LLM endpoint | Check that the server is running and that the URL, port, and `http`/`https` are correct. |
 | The LLM returned an invalid translation format after a retry | The model isn't following the JSON format. This often happens with smaller models. Try a larger or instruction-tuned model. |
-| HTTP 403 with Ollama | Turn on **Remove Origin header** in the LLM settings. |
+| LLM request failed (HTTP 403) | The server is blocking requests from browser extensions. Turn on **Remove Origin header** in the LLM settings. Ollama always needs this. llama.cpp needs it when started with `--ui-mcp-proxy`. |
 | RAM usage grows while using llama.cpp | Start the server with `--cache-ram 0`. This turns off the prompt cache, which keeps copies of earlier prompts in RAM. |
 | LLM request failed (HTTP 400: Unknown parameter: 'chat_template_kwargs'.) | The server doesn't support 'chat_template_kwargs'. Turn off **Disable model thinking**, and check that the model name is correct. |
 | Google Translate timed out | Try again, or switch to another provider. Google may rate-limit frequent requests. |

@@ -135,7 +135,7 @@
     "message": "Originヘッダーを削除"
   },
   "optionsRemoveOriginHeaderHint": {
-    "message": "Ollama専用です。拡張機能からリクエストを送信した際のHTTP 403 Forbiddenエラーを防ぐため、Originリクエストヘッダーを削除します。"
+    "message": "Ollamaを使う場合や、サーバーがHTTP 403 Forbiddenを返す場合はオンにしてください。Originリクエストヘッダーを削除します。一部のサーバーは、このヘッダーを見てブラウザー拡張機能からのリクエストをブロックします。"
   },
   "optionsEndpointUrl": {
     "message": "エンドポイントURL"
