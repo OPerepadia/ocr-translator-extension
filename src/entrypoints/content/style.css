@@ -2453,6 +2453,79 @@
 .ocr-translate-live-resize.is-se { bottom: 0; right: 0; width: 12px; height: 12px; cursor: nwse-resize; }
 .ocr-translate-live-resize.is-sw { bottom: 0; left: 0; width: 12px; height: 12px; cursor: nesw-resize; }
 
+/* Translate all images */
+
+/* Out of sight while a region is picked and captured, so the screenshot does
+   not read the translations. The selection lingers until the capture is done. */
+:has(> .ocr-translate-selection-overlay) > .ocr-translate-page-images {
+  visibility: hidden;
+}
+
+.ocr-translate-page-bar {
+  right: 16px;
+  bottom: 16px;
+  max-width: calc(100vw - 32px);
+}
+
+.ocr-translate-page-bar-status {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-inline: 4px 10px;
+}
+
+/* The same 18 px as the icon it swaps with, so the count does not shift. */
+.ocr-translate-page-bar-status .ocr-translate-overlay-spinner {
+  width: 16px;
+  height: 16px;
+  margin: 1px;
+  border-width: 2px;
+}
+
+.ocr-translate-page-bar-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--ocr-ink-muted);
+}
+
+.ocr-translate-page-bar-icon[hidden] {
+  display: none;
+}
+
+.ocr-translate-page-bar-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ocr-translate-page-bar-count {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ocr-translate-page-bar-pickers {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Just a spinner in a small circle; it lets clicks through to the page. */
+.ocr-translate-page-image-status.is-loading {
+  padding: 5px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.ocr-translate-page-image-status .ocr-translate-overlay-spinner {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ocr-translate-popup,
   .ocr-translate-live,

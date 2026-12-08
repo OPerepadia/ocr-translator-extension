@@ -93,8 +93,10 @@ import {
   renderedImageRect,
   visibleImageRect,
 } from "./image-rect";
+import { imageRequestUrl } from "./image-source";
 import { startImageHoverButton } from "./image-hover-button";
 import { answerFrameImageProbe, receiveFrameImage } from "./frame-images";
+import { startPageImages, type PageImages } from "./page-images";
 import "./style.css";
 
 const FIRST_LIVE_READ_DELAY_MS = 250;
@@ -136,6 +138,8 @@ let live:
       stopWatching: () => void;
     }
   | undefined;
+// "Translate all images", while its overlays are on the page.
+let pageImages: PageImages | undefined;
 
 const contentControls: ContentControls = {
   targetLanguages: [],
@@ -305,7 +309,8 @@ export default defineContentScript({
             await ensureUi();
           }
         },
-        isPaused: () => live !== undefined,
+        // Every large image is already translated while all are.
+        isPaused: () => live !== undefined || pageImages !== undefined,
         onTranslate: (image) =>
           startImageTranslation(() => runImageElementFlow(image)),
       });
@@ -345,6 +350,27 @@ export default defineContentScript({
         case "START_IMAGE_TRANSLATION":
           startImageTranslation(() => runImageFlow(message.imageUrl));
           break;
+        case "START_PAGE_IMAGES":
+          // Live translation reads the screen, where these overlays would be.
+          stopLive();
+          cancelSelectionOverlay();
+          withUi(() => {
+            if (pageImages) {
+              pageImages.restart();
+              return;
+            }
+            if (!uiRoot) {
+              return;
+            }
+            startNavigationWatch(closePageUi);
+            pageImages = startPageImages({
+              uiRoot,
+              onClose: () => {
+                pageImages = undefined;
+              },
+            });
+          });
+          break;
         case "FRAME_IMAGE_AT_POINT":
           receiveFrameImage(message);
           break;
@@ -383,6 +409,7 @@ export default defineContentScript({
     };
     browser.runtime.onMessage.addListener(handleRuntimeMessage);
     ctx.onInvalidated(() => {
+      pageImages?.close();
       stopHoverButton?.();
       stopModalWatch?.();
       stopFullscreenWatch?.();
@@ -405,6 +432,7 @@ export default defineContentScript({
 // Navigation and modal dismissal invalidate the content behind the capture.
 function closePageUi(): void {
   selectionGeneration += 1;
+  pageImages?.close();
   stopLive();
   cancelActiveRequest();
   cancelSelectionOverlay();
@@ -509,6 +537,7 @@ function startLive(rect: Rect, textScale: LiveTextScale): void {
   }
   stopLive();
   // The result views are drawn on the page, so they would be read as well.
+  pageImages?.close();
   cancelActiveRequest();
   closePopup({ notify: false });
   closeOverlay();
@@ -788,16 +817,8 @@ async function runCapture(
   await requestRunner.run({
     request: async (requestId) => {
       let requestSource = source;
-      if ("imageUrl" in source && /^(blob|file):/.test(source.imageUrl)) {
-        // The background cannot fetch a blob URL owned by this frame, nor a
-        // file URL in Firefox. Chrome's content scripts can't fetch file URLs,
-        // but its background can, so those go through as they are.
-        const imageUrl = await readAsDataUrl(source.imageUrl).catch((error) => {
-          if (source.imageUrl.startsWith("file:")) {
-            return source.imageUrl;
-          }
-          throw error;
-        });
+      if ("imageUrl" in source) {
+        const imageUrl = await imageRequestUrl(source.imageUrl);
         if (requestRunner.activeRequestId !== requestId) {
           throw new DOMException("Request cancelled", "AbortError");
         }
@@ -895,17 +916,6 @@ function nextPaint(): Promise<void> {
   return new Promise((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
   );
-}
-
-async function readAsDataUrl(url: string): Promise<string> {
-  const blob = await (await fetch(url)).blob();
-  return new Promise<string>((resolve, reject) => {
-    // FileReader also handles Firefox's page-owned Blob wrappers.
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
 }
 
 // Render a settled result in the right view: the overlay when overlay mode is

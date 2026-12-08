@@ -320,6 +320,27 @@
   "popupLiveTranslationHint": {
     "message": "Переводите область экрана в реальном времени, например вшитые в видео субтитры."
   },
+  "popupTranslateAllImages": {
+    "message": "Перевести все изображения"
+  },
+  "popupTranslateAllImagesHint": {
+    "message": "Перевести текст на всех крупных изображениях этой страницы."
+  },
+  "pageImagesLooking": {
+    "message": "Поиск изображений…"
+  },
+  "pageImagesNone": {
+    "message": "Нет изображений для перевода"
+  },
+  "pageImagesProgress": {
+    "message": "Перевод изображений: $1 из $2"
+  },
+  "pageImagesDone": {
+    "message": "Переведено изображений: $1 из $2"
+  },
+  "pageImagesClose": {
+    "message": "Остановить перевод и закрыть оверлей"
+  },
   "popupRestrictedPage": {
     "message": "Доступ к этой странице браузера ограничен, поэтому расширение не может с ней работать. Попробуйте на обычной веб-странице."
   },

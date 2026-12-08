@@ -33,6 +33,7 @@ import {
 } from "@/shared/storage";
 import type { Settings } from "@/shared/types";
 import {
+  IMAGES_ICON,
   LIVE_ICON,
   OVERLAY_ICON,
   PANEL_ICON,
@@ -61,6 +62,7 @@ async function initPopup(): Promise<void> {
   elements.openSettings.innerHTML = SETTINGS_ICON;
   requiredElement("select-area-main", HTMLElement).insertAdjacentHTML("afterbegin", SELECT_AREA_ICON);
   requiredElement("live-translate-main", HTMLElement).insertAdjacentHTML("afterbegin", LIVE_ICON);
+  requiredElement("translate-images-main", HTMLElement).insertAdjacentHTML("afterbegin", IMAGES_ICON);
   for (const input of elements.displayModeInputs) {
     input.insertAdjacentHTML(
       "afterend",
@@ -153,8 +155,10 @@ async function initPopup(): Promise<void> {
     elements.liveTranslate.addEventListener("click", () => {
       void startPageAction(elements, "START_LIVE_SELECTION");
     });
-    elements.selectArea.disabled = false;
-    elements.liveTranslate.disabled = false;
+    elements.translateImages.addEventListener("click", () => {
+      void startPageAction(elements, "START_PAGE_IMAGES");
+    });
+    setActionsDisabled(elements, false);
 
     if (
       typeof activeTab?.id !== "number" ||
@@ -279,10 +283,9 @@ function queuePopupSave(elements: PopupElements): void {
 
 async function startPageAction(
   elements: PopupElements,
-  type: "START_SELECTION" | "START_LIVE_SELECTION",
+  type: "START_SELECTION" | "START_LIVE_SELECTION" | "START_PAGE_IMAGES",
 ): Promise<void> {
-  elements.selectArea.disabled = true;
-  elements.liveTranslate.disabled = true;
+  setActionsDisabled(elements, true);
   elements.openSettings.disabled = true;
   elements.controls.disabled = true;
   showMessage(elements, t("popupStartingSelection"), false);
@@ -290,8 +293,7 @@ async function startPageAction(
   try {
     await pendingSave;
   } catch {
-    elements.selectArea.disabled = false;
-    elements.liveTranslate.disabled = false;
+    setActionsDisabled(elements, false);
     elements.openSettings.disabled = false;
     elements.controls.disabled = false;
     showSettingsSaveError();
@@ -336,8 +338,7 @@ async function startPageAction(
     }
 
     console.error("[Screen OCR Translator] Failed to start popup action", error);
-    elements.selectArea.disabled = false;
-    elements.liveTranslate.disabled = false;
+    setActionsDisabled(elements, false);
     elements.openSettings.disabled = false;
     elements.controls.disabled = false;
     showMessage(elements, t("popupCouldNotStart"));
@@ -345,18 +346,15 @@ async function startPageAction(
 }
 
 async function openSettings(elements: PopupElements): Promise<void> {
-  const selectAreaWasDisabled = elements.selectArea.disabled;
-  const liveTranslateWasDisabled = elements.liveTranslate.disabled;
+  const actionsWereDisabled = elements.selectArea.disabled;
   elements.openSettings.disabled = true;
-  elements.selectArea.disabled = true;
-  elements.liveTranslate.disabled = true;
+  setActionsDisabled(elements, true);
   elements.controls.disabled = true;
   try {
     await pendingSave;
   } catch {
     elements.openSettings.disabled = false;
-    elements.selectArea.disabled = selectAreaWasDisabled;
-    elements.liveTranslate.disabled = liveTranslateWasDisabled;
+    setActionsDisabled(elements, actionsWereDisabled);
     elements.controls.disabled = false;
     showSettingsSaveError();
     return;
@@ -383,9 +381,15 @@ function clearSaveError(): void {
   }
 }
 
+// The buttons that start something on the page.
+function setActionsDisabled(elements: PopupElements, disabled: boolean): void {
+  elements.selectArea.disabled = disabled;
+  elements.liveTranslate.disabled = disabled;
+  elements.translateImages.disabled = disabled;
+}
+
 function disableSelection(elements: PopupElements, message: string): void {
-  elements.selectArea.disabled = true;
-  elements.liveTranslate.disabled = true;
+  setActionsDisabled(elements, true);
   elements.openSettings.disabled = false;
   elements.controls.disabled = false;
   showMessage(elements, message);
@@ -418,6 +422,7 @@ interface PopupElements {
   openSettings: HTMLButtonElement;
   selectArea: HTMLButtonElement;
   liveTranslate: HTMLButtonElement;
+  translateImages: HTMLButtonElement;
   message: HTMLParagraphElement;
   shortcutKey: HTMLElement;
   liveShortcutKey: HTMLElement;
@@ -442,6 +447,7 @@ function getPopupElements(): PopupElements {
     openSettings: requiredElement("open-settings", HTMLButtonElement),
     selectArea: requiredElement("select-area", HTMLButtonElement),
     liveTranslate: requiredElement("live-translate", HTMLButtonElement),
+    translateImages: requiredElement("translate-images", HTMLButtonElement),
     message: requiredElement("message", HTMLParagraphElement),
     shortcutKey: requiredElement("shortcut-key", HTMLElement),
     liveShortcutKey: requiredElement("live-shortcut-key", HTMLElement),

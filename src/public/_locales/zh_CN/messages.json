@@ -320,6 +320,27 @@
   "popupLiveTranslationHint": {
     "message": "实时翻译屏幕区域，例如视频中的硬字幕。"
   },
+  "popupTranslateAllImages": {
+    "message": "翻译所有图片"
+  },
+  "popupTranslateAllImagesHint": {
+    "message": "翻译此页面上所有大图片中的文字。"
+  },
+  "pageImagesLooking": {
+    "message": "正在查找图片…"
+  },
+  "pageImagesNone": {
+    "message": "没有可翻译的图片"
+  },
+  "pageImagesProgress": {
+    "message": "正在翻译图片：$1 / $2"
+  },
+  "pageImagesDone": {
+    "message": "已翻译图片：$1 / $2"
+  },
+  "pageImagesClose": {
+    "message": "停止翻译并关闭覆盖层"
+  },
   "popupRestrictedPage": {
     "message": "无法在此页面使用此扩展。请在普通网页上重试。"
   },

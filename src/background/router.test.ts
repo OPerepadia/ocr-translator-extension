@@ -1370,3 +1370,222 @@ describe("background router", () => {
     });
   });
 });
+
+describe("page images", () => {
+  let listener: MessageListener | undefined;
+  let sendMessage: ReturnType<typeof vi.fn>;
+  let canvasSizes: Array<{ width: number; height: number }>;
+
+  beforeEach(() => {
+    listener = undefined;
+    sendMessage = vi.fn(async () => undefined);
+    canvasSizes = [];
+    vi.stubGlobal("browser", {
+      runtime: {
+        onMessage: {
+          addListener: vi.fn((next: MessageListener) => {
+            listener = next;
+          }),
+        },
+        getPlatformInfo: vi.fn(async () => ({})),
+      },
+      tabs: { sendMessage },
+    });
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn(async () => ({ width: 40, height: 20, close: vi.fn() })),
+    );
+    vi.stubGlobal(
+      "OffscreenCanvas",
+      class {
+        constructor(width: number, height: number) {
+          canvasSizes.push({ width, height });
+        }
+
+        getContext(): { drawImage: () => void } {
+          return { drawImage: () => {} };
+        }
+
+        convertToBlob = async () =>
+          new Blob([new Uint8Array([7])], { type: "image/webp" });
+      },
+    );
+  });
+
+  function start(overrides: Partial<Record<string, unknown>> = {}) {
+    const captureStore = createCaptureStore({ factory: new IDBFactory() });
+    const settings = {
+      ocr: { providerId: "paddle", sourceLang: "auto" },
+      translation: { providerId: "test", targetLang: "uk" },
+    };
+    const dependencies = {
+      captureStore,
+      settingsRepository: { get: async () => settings, set: vi.fn(async () => {}) },
+      loadImage: vi.fn(async () => new Blob(["image"])),
+      createOcrProvider: vi.fn(() => ({
+        id: "test",
+        recognize: async () => ({
+          text: "Sample",
+          lang: "ja",
+          blocks: [{ text: "Sample", bbox: { x: 0, y: 0, width: 40, height: 20 } }],
+          imageWidth: 40,
+          imageHeight: 20,
+        }),
+      })),
+      createTranslationProvider: vi.fn(() => ({
+        id: "test",
+        translate: vi.fn(async (input: { targetLang: string }) => ({
+          text: "Translated",
+          targetLang: input.targetLang,
+        })),
+      })),
+      detectLanguage: async () => undefined,
+      ...overrides,
+    };
+    startRouter(dependencies as unknown as RouterDependencies);
+    return { ...dependencies, captureStore };
+  }
+
+  it("reads an image with the language and model picked for it and saves nothing", async () => {
+    const { createOcrProvider, settingsRepository, captureStore, loadImage } = start();
+
+    const response = await invoke(
+      listener,
+      {
+        type: "PAGE_IMAGE_REQUEST",
+        requestId: "page-1",
+        imageUrl: "https://example.com/sample.png",
+        displaySize: { width: 10, height: 5 },
+        sourceLang: "ja",
+        ocrProviderId: "paddle-manga",
+      },
+      { tab: { id: 7 }, frameId: 0, url: "https://reader.example/1" },
+    );
+
+    expect(loadImage).toHaveBeenCalledWith(
+      "https://example.com/sample.png",
+      "https://reader.example/1",
+    );
+    expect(createOcrProvider).toHaveBeenCalledWith(
+      expect.objectContaining({ providerId: "paddle-manga", sourceLang: "ja" }),
+    );
+    expect(response).toMatchObject({
+      result: { ocr: { text: "Sample" }, translation: { text: "Translated" } },
+      sourceLang: "ja",
+      ocrProviderId: "paddle-manga",
+      snapshot: { data: "Bw==", mediaType: "image/webp" },
+    });
+    // Only colors are read from the snapshot, so it keeps the shown size.
+    expect(canvasSizes).toEqual([{ width: 10, height: 5 }]);
+    expect(settingsRepository.set).not.toHaveBeenCalled();
+    await expect(captureStore.get("7:0")).resolves.toBeUndefined();
+  });
+
+  it("sends no snapshot for an image without text", async () => {
+    start({
+      createOcrProvider: () => ({
+        id: "test",
+        recognize: async () => ({ text: "" }),
+      }),
+    });
+
+    const response = await invoke(
+      listener,
+      {
+        type: "PAGE_IMAGE_REQUEST",
+        requestId: "page-2",
+        imageUrl: "https://example.com/blank.png",
+        displaySize: { width: 10, height: 5 },
+      },
+      { tab: { id: 7 }, frameId: 0 },
+    );
+
+    expect(response).toMatchObject({ sourceLang: "auto", ocrProviderId: "paddle" });
+    expect((response as { snapshot?: unknown }).snapshot).toBeUndefined();
+    expect(createImageBitmap).not.toHaveBeenCalled();
+  });
+
+  it("translates an image's text again with the saved target", async () => {
+    const translate = vi.fn(async (input: { targetLang: string }) => ({
+      text: "Translated",
+      targetLang: input.targetLang,
+    }));
+    const { settingsRepository } = start({
+      createTranslationProvider: () => ({ id: "test", translate }),
+    });
+
+    const response = await invoke(
+      listener,
+      {
+        type: "PAGE_IMAGE_TRANSLATE_REQUEST",
+        requestId: "page-3",
+        text: "Sample",
+        sourceLang: "ja",
+      },
+      { tab: { id: 7 }, frameId: 0 },
+    );
+
+    expect(translate).toHaveBeenCalledWith(
+      expect.objectContaining({ text: "Sample", sourceLang: "ja", targetLang: "uk" }),
+      expect.any(AbortSignal),
+    );
+    expect(response).toMatchObject({
+      ocr: { text: "Sample" },
+      translation: { text: "Translated" },
+    });
+    expect(settingsRepository.set).not.toHaveBeenCalled();
+  });
+
+  it("saves a target language picked for all images", async () => {
+    const { settingsRepository } = start();
+
+    await invoke(listener, { type: "SAVE_TRANSLATION_CHOICE", targetLang: "fr" }, {});
+    expect(settingsRepository.set).toHaveBeenCalledWith(
+      expect.objectContaining({
+        translation: { providerId: "test", targetLang: "fr" },
+      }),
+    );
+  });
+
+  it("saves a source language picked for all images", async () => {
+    const { settingsRepository } = start();
+
+    await invoke(listener, { type: "SAVE_TRANSLATION_CHOICE", sourceLang: "ja" }, {});
+    expect(settingsRepository.set).toHaveBeenCalledWith(
+      expect.objectContaining({ ocr: { providerId: "paddle", sourceLang: "ja" } }),
+    );
+  });
+
+  it("keeps the source language when the model cannot read the new one", async () => {
+    const { settingsRepository } = start();
+
+    await invoke(listener, { type: "SAVE_TRANSLATION_CHOICE", sourceLang: "xx" }, {});
+    expect(settingsRepository.set).not.toHaveBeenCalled();
+  });
+
+  it("keeps a provider's target within the languages it supports", async () => {
+    const { settingsRepository } = start({
+      createTranslationProvider: (settings: { providerId: string }) => ({
+        id: settings.providerId,
+        translate: vi.fn(),
+        listTargetLanguages: () =>
+          settings.providerId === "other" ? ["en", "de"] : ["uk"],
+      }),
+    });
+
+    await invoke(
+      listener,
+      { type: "SAVE_TRANSLATION_CHOICE", providerId: "other" },
+      {},
+    );
+
+    expect(settingsRepository.set).toHaveBeenCalledWith(
+      expect.objectContaining({
+        translation: {
+          providerId: "other",
+          targetLang: expect.stringMatching(/^(en|de)$/),
+        },
+      }),
+    );
+  });
+});

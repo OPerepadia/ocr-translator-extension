@@ -89,11 +89,13 @@ export function fitSnapshotSize(
  * over the wire as a much smaller lossy image.
  *
  * `displaySize` is the region's CSS size, which is what the resolution is
- * measured against. Without it the capture falls back to an absolute ceiling.
+ * measured against, up to `maxScale` device pixels per CSS pixel. Without it
+ * the capture falls back to an absolute ceiling.
  */
 export async function encodeSnapshot(
   image: Blob,
   displaySize?: { width: number; height: number },
+  maxScale = SNAPSHOT_MAX_SCALE,
 ): Promise<EncodedImage> {
   const bitmap = await createImageBitmap(image);
   try {
@@ -101,8 +103,7 @@ export async function encodeSnapshot(
       bitmap.width,
       bitmap.height,
       displaySize
-        ? SNAPSHOT_MAX_SCALE *
-            Math.max(displaySize.width, displaySize.height)
+        ? maxScale * Math.max(displaySize.width, displaySize.height)
         : MAX_SNAPSHOT_DIMENSION,
     );
     const canvas = new OffscreenCanvas(size.width, size.height);

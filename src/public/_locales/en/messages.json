@@ -364,6 +364,34 @@
     "message": "Translate a screen area in real time, e.g. hardcoded video subtitles.",
     "description": "Tooltip of the Live translation button in the popup."
   },
+  "popupTranslateAllImages": {
+    "message": "Translate all images",
+    "description": "Popup button that translates the text in every large image on the page."
+  },
+  "popupTranslateAllImagesHint": {
+    "message": "Translate the text in every large image on this page.",
+    "description": "Tooltip of the Translate all images button in the popup."
+  },
+  "pageImagesLooking": {
+    "message": "Looking for images…",
+    "description": "Status in the bar for all images, before any image is found."
+  },
+  "pageImagesNone": {
+    "message": "No images to translate",
+    "description": "Status in the bar for all images when the page has no image large enough to translate. Icons and thumbnails are skipped."
+  },
+  "pageImagesProgress": {
+    "message": "Translating images: $1 of $2",
+    "description": "$1 is the number of images done, $2 the number of images found."
+  },
+  "pageImagesDone": {
+    "message": "Images translated: $1 of $2",
+    "description": "$1 is the number of images translated, $2 the number of images found."
+  },
+  "pageImagesClose": {
+    "message": "Stop translation and close overlay",
+    "description": "Button that stops translating the images on the page, and closes the bar and the translations over them."
+  },
   "popupRestrictedPage": {
     "message": "This browser page is restricted, so the extension can't access it. Try it on a regular web page."
   },

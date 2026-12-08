@@ -11,7 +11,6 @@ import { setDefaultOverlayMode } from "@/shared/storage";
 import {
   CLOSE_ICON,
   COPY_ICON,
-  DRAG_HANDLE_ICON,
   OVERLAY_ICON,
   PANEL_ICON,
   RECOGNIZE_TEXT_ICON,
@@ -22,6 +21,7 @@ import {
   TRANSLATE_ICON,
   WARNING_ICON,
 } from "./icons";
+import { createToolbarDragHandle } from "./toolbar-drag";
 import {
   createActionMenu,
   type ActionMenu,
@@ -533,7 +533,7 @@ function mountControlPicker(
 function createToolbar(): HTMLElement {
   const bar = document.createElement("div");
   bar.className = "ocr-translate-overlay-toolbar";
-  bar.append(createToolbarDragHandle(bar));
+  bar.append(createToolbarDragHandle(bar, moveToolbar));
 
   const modeButtonWrapper = document.createElement("span");
   modeButtonWrapper.className = "ocr-translate-overlay-mode-button-wrap";
@@ -614,7 +614,7 @@ function createToolbar(): HTMLElement {
 function createOcrRecoveryToolbar(): HTMLElement {
   const bar = document.createElement("div");
   bar.className = "ocr-translate-overlay-toolbar";
-  bar.append(createToolbarDragHandle(bar));
+  bar.append(createToolbarDragHandle(bar, moveToolbar));
 
   const sourcePicker = mountControlPicker(
     config
@@ -806,85 +806,13 @@ async function copyAllText(text: string): Promise<void> {
   }
 }
 
-function createToolbarDragHandle(bar: HTMLElement): HTMLButtonElement {
-  const handle = document.createElement("button");
-  handle.type = "button";
-  handle.className = "ocr-translate-overlay-icon-button ocr-translate-overlay-drag";
-  handle.innerHTML = DRAG_HANDLE_ICON;
-  handle.title = t("overlayMoveToolbar");
-  handle.setAttribute("aria-label", handle.title);
-
-  let drag:
-    | { pointerId: number; x: number; y: number; left: number; top: number }
-    | undefined;
-
-  const move = (x: number, y: number): void => {
-    toolbarPosition = { x, y };
-    positionToolbar();
-    if (statusChip) {
-      positionChip(statusChip);
-    }
-  };
-
-  handle.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || !event.isPrimary || drag) {
-      return;
-    }
-    drag = {
-      pointerId: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-      left: bar.offsetLeft,
-      top: bar.offsetTop,
-    };
-    handle.setPointerCapture(event.pointerId);
-    handle.classList.add("is-dragging");
-    event.preventDefault();
-  });
-  handle.addEventListener("pointermove", (event) => {
-    if (drag?.pointerId !== event.pointerId) {
-      return;
-    }
-    move(drag.left + event.clientX - drag.x, drag.top + event.clientY - drag.y);
-  });
-  const stopDragging = (event: PointerEvent): void => {
-    if (drag?.pointerId !== event.pointerId) {
-      return;
-    }
-    drag = undefined;
-    handle.classList.remove("is-dragging");
-    if (handle.hasPointerCapture(event.pointerId)) {
-      handle.releasePointerCapture(event.pointerId);
-    }
-  };
-  handle.addEventListener("pointerup", stopDragging);
-  handle.addEventListener("pointercancel", stopDragging);
-  handle.addEventListener("lostpointercapture", stopDragging);
-  handle.addEventListener("keydown", (event) => {
-    const step = event.shiftKey ? 40 : 10;
-    let x = bar.offsetLeft;
-    let y = bar.offsetTop;
-    switch (event.key) {
-      case "ArrowLeft":
-        x -= step;
-        break;
-      case "ArrowRight":
-        x += step;
-        break;
-      case "ArrowUp":
-        y -= step;
-        break;
-      case "ArrowDown":
-        y += step;
-        break;
-      default:
-        return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    move(x, y);
-  });
-  return handle;
+// The user dragged the toolbar; it stays there until the overlay closes.
+function moveToolbar(x: number, y: number): void {
+  toolbarPosition = { x, y };
+  positionToolbar();
+  if (statusChip) {
+    positionChip(statusChip);
+  }
 }
 
 function positionToolbar(): void {
