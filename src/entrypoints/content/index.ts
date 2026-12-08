@@ -63,6 +63,7 @@ import {
   dispose as disposeOverlay,
   isOverlayable,
   resetOverlayMode,
+  setOverlayClip,
   setOverlaySnapshot,
   setOverlayUiRoot,
   showOverlay,
@@ -87,7 +88,11 @@ import {
 import { getUiAnchor, watchFullscreen, watchUiModal } from "./modal-ui";
 import { languageName } from "./language-picker";
 import { findImageAtPoint } from "./image-picker";
-import { renderedImageRect } from "./image-rect";
+import {
+  cutOffPart,
+  renderedImageRect,
+  visibleImageRect,
+} from "./image-rect";
 import { startImageHoverButton } from "./image-hover-button";
 import { answerFrameImageProbe, receiveFrameImage } from "./frame-images";
 import "./style.css";
@@ -105,6 +110,8 @@ let uiRoot: HTMLElement | undefined;
 // the OCR blocks).
 let lastResult: PipelineResult | undefined;
 let lastRect: Rect | undefined;
+// The part of lastRect the page shows, when it cuts the image off.
+let lastClip: Rect | undefined;
 let lastContextImage: HTMLImageElement | undefined;
 // The captured pixels the overlay paints its region with, and a counter that
 // tells a snapshot still being fetched that its capture has been superseded.
@@ -408,6 +415,7 @@ function closePageUi(): void {
   clearCaptureSnapshot();
   lastResult = undefined;
   lastRect = undefined;
+  lastClip = undefined;
   lastContextImage = undefined;
   pendingText = "";
 }
@@ -509,6 +517,7 @@ function startLive(rect: Rect, textScale: LiveTextScale): void {
   releaseSelectionDim();
   lastResult = undefined;
   lastRect = undefined;
+  lastClip = undefined;
   pendingText = "";
 
   const sessionId = createRequestId();
@@ -699,7 +708,12 @@ async function runImageFlow(imageUrl: string): Promise<void> {
   startNavigationWatch(closePageUi);
   void sendRequest({ type: "PRELOAD_OCR" }).catch(() => {});
 
-  await runCapture({ imageUrl }, findImageRect(imageUrl));
+  const image = findImage(imageUrl);
+  await runCapture(
+    { imageUrl },
+    image && renderedImageRect(image),
+    image && visibleImageRect(image),
+  );
 }
 
 async function runImageElementFlow(image: HTMLImageElement): Promise<void> {
@@ -712,25 +726,29 @@ function getUiHost(): Element | undefined {
   return root instanceof ShadowRoot ? root.host : undefined;
 }
 
-function findImageRect(imageUrl: string): Rect | undefined {
-  const image =
-    lastContextImage?.isConnected
-      ? lastContextImage
-      : Array.from(document.images).find(
-          (candidate) =>
-            candidate.currentSrc === imageUrl || candidate.src === imageUrl,
-        );
-  return image && renderedImageRect(image);
+function findImage(imageUrl: string): HTMLImageElement | undefined {
+  return lastContextImage?.isConnected
+    ? lastContextImage
+    : Array.from(document.images).find(
+        (candidate) =>
+          candidate.currentSrc === imageUrl || candidate.src === imageUrl,
+      );
 }
 
+// `imageRect` is where the image draws its picture, and `visibleRect` the part
+// of it the page shows; both in viewport coordinates.
 async function runCapture(
   source: OcrImageSource,
   imageRect?: Rect,
+  visibleRect?: Rect,
 ): Promise<void> {
   const generation = selectionGeneration;
   closeRegionOutline();
   const viewportRect = imageRect ?? ("rect" in source ? source.rect : undefined);
   lastRect = viewportRect ? toPageRect(viewportRect) : undefined;
+  const cut = imageRect && cutOffPart(imageRect, visibleRect);
+  lastClip = cut && toPageRect(cut);
+  setOverlayClip(lastClip);
   lastResult = undefined;
   setOverlayAvailable(false);
   closeOverlay();
@@ -835,7 +853,11 @@ async function captureImageInstead(
   const viewport = { width: window.innerWidth, height: window.innerHeight };
   const rect =
     window === window.top
-      ? screenshotFallbackRect(loadError, findImageRect(imageUrl), viewport)
+      ? screenshotFallbackRect(
+          loadError,
+          visibleImage(findImage(imageUrl)),
+          viewport,
+        )
       : undefined;
   if (!rect) {
     throw loadError;
@@ -853,13 +875,20 @@ async function captureImageInstead(
   if (requestRunner.activeRequestId !== requestId) {
     throw new DOMException("Request cancelled", "AbortError");
   }
+  // The screenshot holds only what was on show, so there is nothing to clip.
   lastRect = toPageRect(rect);
+  lastClip = undefined;
+  setOverlayClip(undefined);
   return sendRequest<PipelineResult>({
     type: "OCR_TRANSLATE_REQUEST",
     requestId,
     rect,
     viewport,
   });
+}
+
+function visibleImage(image: HTMLImageElement | undefined): Rect | undefined {
+  return image && visibleImageRect(image);
 }
 
 function nextPaint(): Promise<void> {
@@ -1095,7 +1124,7 @@ function switchToPanel(): void {
 
 function syncPanelRegionOutline(): void {
   if (activeView === "panel" && uiRoot && lastRect) {
-    showRegionOutline(uiRoot, lastRect);
+    showRegionOutline(uiRoot, lastClip ?? lastRect);
   } else {
     closeRegionOutline();
   }

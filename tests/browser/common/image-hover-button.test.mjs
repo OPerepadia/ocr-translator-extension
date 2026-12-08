@@ -38,12 +38,12 @@ for (const [name, browserType] of Object.entries({ chromium, firefox })) {
       executablePath: process.env[`${name.toUpperCase()}_TEST_EXECUTABLE`],
     });
     try {
-      const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+      const page = await browser.newPage({ viewport: { width: 800, height: 900 } });
       await page.setContent(`
         <body style="margin:0; height:3000px">
-          <img id="big" src="${svg(10, 10)}" style="position:absolute; left:100px; top:150px; width:300px; height:200px">
-          <img id="small" src="${svg(10, 10)}" style="position:absolute; left:500px; top:150px; width:100px; height:100px">
-          <img id="wide" src="${svg(20, 10)}" style="position:absolute; left:100px; top:400px; width:300px; height:300px; object-fit:contain">
+          <img id="big" src="${svg(10, 10)}" style="position:absolute; left:100px; top:150px; width:300px; height:260px">
+          <img id="small" src="${svg(10, 10)}" style="position:absolute; left:500px; top:150px; width:200px; height:200px">
+          <img id="wide" src="${svg(20, 10)}" style="position:absolute; left:100px; top:450px; width:520px; height:520px; object-fit:contain">
         </body>
       `);
       await page.addScriptTag({
@@ -98,9 +98,9 @@ for (const [name, browserType] of Object.entries({ chromium, firefox })) {
       await button.waitFor({ state: "hidden" });
 
       // The button sits on the picture, not on the letterbox bars.
-      await page.mouse.move(250, 550);
+      await page.mouse.move(250, 700);
       await button.waitFor({ state: "visible" });
-      assert.deepEqual(await button.boundingBox(), { x: 360, y: 483, width: 32, height: 32 });
+      assert.deepEqual(await button.boundingBox(), { x: 580, y: 588, width: 32, height: 32 });
 
       // Scrolling moves the button with the image.
       await page.mouse.move(250, 200);

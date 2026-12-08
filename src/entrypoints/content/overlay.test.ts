@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { PipelineResult } from "@/shared/types";
 import {
-  isClampTruncated,
   isOverlayable,
   overlayDisplayText,
   overlayTargetLanguage,
   toolbarErrorChipY,
 } from "./overlay";
+import { isClampTruncated } from "./overlay-region";
 
 const overlayReadyOcr: PipelineResult["ocr"] = {
   text: "Hello",

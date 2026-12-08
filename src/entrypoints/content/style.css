@@ -1199,6 +1199,13 @@
   pointer-events: none;
 }
 
+/* Covers the window, so the boxes keep their window positions and a clip can
+   be drawn in window coordinates. */
+.ocr-translate-overlay-box-layer {
+  position: absolute;
+  inset: 0;
+}
+
 .ocr-translate-overlay-box-layer[hidden] {
   display: none;
 }

@@ -97,6 +97,9 @@ const EXTEND_TOLERANCE = 1;
 const ANGLE_VOTE_MIN_ASPECT = 1.5;
 const ANGLE_SNAP_RADIANS = (3 * Math.PI) / 180;
 
+/** Where an element draws its picture, by its `object-fit`. Contain and
+ * scale-down can leave bars beside the picture. Cover and none can draw it
+ * larger than the element, which then shows only part of it. */
 export function getRenderedImageRect(args: {
   elementRect: Rect;
   naturalWidth: number;
@@ -114,17 +117,22 @@ export function getRenderedImageRect(args: {
   if (
     naturalWidth <= 0 ||
     naturalHeight <= 0 ||
-    (objectFit !== "contain" && objectFit !== "scale-down")
+    !["contain", "scale-down", "cover", "none"].includes(objectFit)
   ) {
     return { ...elementRect };
   }
 
-  const containScale = Math.min(
-    elementRect.width / naturalWidth,
-    elementRect.height / naturalHeight,
-  );
+  const widthScale = elementRect.width / naturalWidth;
+  const heightScale = elementRect.height / naturalHeight;
+  const containScale = Math.min(widthScale, heightScale);
   const scale =
-    objectFit === "scale-down" ? Math.min(1, containScale) : containScale;
+    objectFit === "contain"
+      ? containScale
+      : objectFit === "cover"
+        ? Math.max(widthScale, heightScale)
+        : objectFit === "none"
+          ? 1
+          : Math.min(1, containScale);
   const width = naturalWidth * scale;
   const height = naturalHeight * scale;
   const [xPosition = "50%", yPosition = "50%"] = objectPosition
