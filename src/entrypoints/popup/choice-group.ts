@@ -99,7 +99,8 @@ export function initChoiceGroups(card: HTMLElement): () => void {
   return refresh;
 }
 
-function part<T extends Element>(
+/** Finds a required element inside `root`. */
+export function part<T extends Element>(
   root: Element,
   selector: string,
   constructor: { new (): T },

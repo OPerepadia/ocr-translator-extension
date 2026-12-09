@@ -305,6 +305,12 @@
   "popupResultMode": {
     "message": "Режим відображення"
   },
+  "popupMoreSettings": {
+    "message": "Більше налаштувань"
+  },
+  "popupFewerSettings": {
+    "message": "Менше налаштувань"
+  },
   "popupDisplayModeOverlay": {
     "message": "Оверлей"
   },

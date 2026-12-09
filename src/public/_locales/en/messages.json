@@ -345,6 +345,12 @@
   "popupResultMode": {
     "message": "Display mode"
   },
+  "popupMoreSettings": {
+    "message": "More settings"
+  },
+  "popupFewerSettings": {
+    "message": "Fewer settings"
+  },
   "popupDisplayModeOverlay": {
     "message": "Overlay",
     "description": "Display results over the selected area of the page."

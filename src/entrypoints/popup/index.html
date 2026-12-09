@@ -74,37 +74,49 @@
             ></div>
             <select id="translation-provider" hidden></select>
           </div>
-          <div
-            class="settings-row"
-            role="radiogroup"
-            aria-labelledby="display-mode-label"
-          >
-            <span class="settings-icon" data-row-icon="display" aria-hidden="true"></span>
-            <span
-              id="display-mode-label"
-              class="settings-label"
-              data-i18n="popupResultMode"
-              data-i18n-title="optionsDisplayHint"
-            ></span>
-            <div class="segmented">
-              <label>
-                <input type="radio" name="display-mode" value="overlay" />
-                <span data-i18n="popupDisplayModeOverlay"></span>
-              </label>
-              <label>
-                <input type="radio" name="display-mode" value="panel" />
-                <span data-i18n="popupDisplayModePanel"></span>
-              </label>
+          <div id="more-settings" class="settings-more" hidden>
+            <div
+              class="settings-row"
+              role="radiogroup"
+              aria-labelledby="display-mode-label"
+            >
+              <span class="settings-icon" data-row-icon="display" aria-hidden="true"></span>
+              <span
+                id="display-mode-label"
+                class="settings-label"
+                data-i18n="popupResultMode"
+                data-i18n-title="optionsDisplayHint"
+              ></span>
+              <div class="segmented">
+                <label>
+                  <input type="radio" name="display-mode" value="overlay" />
+                  <span data-i18n="popupDisplayModeOverlay"></span>
+                </label>
+                <label>
+                  <input type="radio" name="display-mode" value="panel" />
+                  <span data-i18n="popupDisplayModePanel"></span>
+                </label>
+              </div>
             </div>
+            <label
+              class="settings-row"
+              data-i18n-title="optionsImageHoverButtonHint"
+            >
+              <span class="settings-icon" data-row-icon="image" aria-hidden="true"></span>
+              <span class="settings-label" data-i18n="optionsImageHoverButton"></span>
+              <input type="checkbox" id="image-hover-button" class="switch" />
+            </label>
           </div>
-          <label
-            class="settings-row"
-            data-i18n-title="optionsImageHoverButtonHint"
+          <button
+            id="more-settings-toggle"
+            type="button"
+            class="settings-more-toggle"
+            aria-expanded="false"
+            aria-controls="more-settings"
           >
-            <span class="settings-icon" data-row-icon="image" aria-hidden="true"></span>
-            <span class="settings-label" data-i18n="optionsImageHoverButton"></span>
-            <input type="checkbox" id="image-hover-button" class="switch" />
-          </label>
+            <span class="settings-more-label" data-i18n="popupMoreSettings"></span>
+            <span class="settings-more-icon" aria-hidden="true"></span>
+          </button>
         </div>
       </fieldset>
 

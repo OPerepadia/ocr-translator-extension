@@ -27,12 +27,15 @@ import {
   createSettingsRepository,
   getDisplayMode,
   getImageHoverButton,
+  getPopupMoreSettingsOpen,
   setDisplayMode,
   setImageHoverButton,
+  setPopupMoreSettingsOpen,
   type DisplayMode,
 } from "@/shared/storage";
 import type { Settings } from "@/shared/types";
 import {
+  CHEVRON_ICON,
   DISPLAY_MODE_ICON,
   IMAGE_ICON,
   LIVE_ICON,
@@ -42,7 +45,7 @@ import {
   TRANSLATE_ICON,
 } from "@/entrypoints/content/icons";
 import { languageName } from "@/entrypoints/content/language-picker";
-import { fillChoicesFromSelect, initChoiceGroups } from "./choice-group";
+import { fillChoicesFromSelect, initChoiceGroups, part } from "./choice-group";
 import {
   getStartLiveSelectionShortcut,
   getStartSelectionShortcut,
@@ -79,6 +82,7 @@ async function initPopup(): Promise<void> {
     void openSettings(elements);
   });
   void showShortcutHint(elements);
+  void initMoreSettings();
 
   try {
     const [settings, displayMode, imageHoverButton, [activeTab]] =
@@ -180,6 +184,25 @@ async function initPopup(): Promise<void> {
     console.error("[Screen OCR Translator] Failed to initialize popup", error);
     disableSelection(elements, t("popupCouldNotStart"));
   }
+}
+
+// The card's last row shows or hides the less used settings.
+async function initMoreSettings(): Promise<void> {
+  const toggle = requiredElement("more-settings-toggle", HTMLButtonElement);
+  const rows = requiredElement("more-settings", HTMLElement);
+  const label = part(toggle, ".settings-more-label", HTMLElement);
+  part(toggle, ".settings-more-icon", HTMLElement).innerHTML = CHEVRON_ICON;
+  const show = (open: boolean): void => {
+    rows.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    label.textContent = t(open ? "popupFewerSettings" : "popupMoreSettings");
+  };
+  show(await getPopupMoreSettingsOpen());
+  toggle.addEventListener("click", () => {
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    show(open);
+    void setPopupMoreSettingsOpen(open).catch(() => {});
+  });
 }
 
 async function showShortcutHint(elements: PopupElements): Promise<void> {

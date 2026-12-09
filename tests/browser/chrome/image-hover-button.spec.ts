@@ -139,6 +139,9 @@ test("the popup toggle shows and changes the image button setting", async () => 
     const popup = await context.newPage();
     await popup.goto(popupUrl);
     const toggle = popup.getByLabel("Show a translate button on images");
+    // The switch sits in the collapsed part of the card. It stays open after reloads.
+    await expect(toggle).toBeHidden();
+    await popup.getByRole("button", { name: "More settings" }).click();
     await expect(toggle).not.toBeChecked();
 
     await toggle.check();

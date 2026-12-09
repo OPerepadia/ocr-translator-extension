@@ -104,6 +104,22 @@ export function watchImageHoverButton(
   return () => browser.storage.onChanged.removeListener(handleChange);
 }
 
+const POPUP_MORE_SETTINGS_KEY = "popupMoreSettingsOpen";
+
+// Whether the popup shows its extra settings rows.
+export async function getPopupMoreSettingsOpen(): Promise<boolean> {
+  try {
+    const values = await browser.storage.local.get(POPUP_MORE_SETTINGS_KEY);
+    return values[POPUP_MORE_SETTINGS_KEY] === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function setPopupMoreSettingsOpen(open: boolean): Promise<void> {
+  await browser.storage.local.set({ [POPUP_MORE_SETTINGS_KEY]: open });
+}
+
 const DEFAULT_OVERLAY_MODE_KEY = "defaultOverlayMode";
 
 export async function getDefaultOverlayMode(): Promise<OverlayMode> {
