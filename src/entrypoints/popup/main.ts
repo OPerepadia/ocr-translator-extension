@@ -75,14 +75,14 @@ async function initPopup(): Promise<void> {
   for (const icon of document.querySelectorAll<HTMLElement>("[data-row-icon]")) {
     icon.innerHTML = SETTINGS_ROW_ICONS[icon.dataset.rowIcon ?? ""] ?? "";
   }
-  const refreshChoiceGroups = initChoiceGroups(
+  const choiceGroups = initChoiceGroups(
     requiredElement("settings-card", HTMLElement),
   );
   elements.openSettings.addEventListener("click", () => {
     void openSettings(elements);
   });
   void showShortcutHint(elements);
-  void initMoreSettings();
+  void initMoreSettings(choiceGroups.closeAll);
 
   try {
     const [settings, displayMode, imageHoverButton, [activeTab]] =
@@ -121,7 +121,7 @@ async function initPopup(): Promise<void> {
     for (const input of elements.displayModeInputs) {
       input.checked = input.value === displayMode;
     }
-    refreshChoiceGroups();
+    choiceGroups.refresh();
     elements.imageHoverButton.checked = imageHoverButton;
 
     elements.controls.addEventListener("change", () => {
@@ -187,7 +187,7 @@ async function initPopup(): Promise<void> {
 }
 
 // The card's last row shows or hides the less used settings.
-async function initMoreSettings(): Promise<void> {
+async function initMoreSettings(closeChoices: () => void): Promise<void> {
   const toggle = requiredElement("more-settings-toggle", HTMLButtonElement);
   const rows = requiredElement("more-settings", HTMLElement);
   const label = part(toggle, ".settings-more-label", HTMLElement);
@@ -200,6 +200,10 @@ async function initMoreSettings(): Promise<void> {
   show(await getPopupMoreSettingsOpen());
   toggle.addEventListener("click", () => {
     const open = toggle.getAttribute("aria-expanded") !== "true";
+    // Collapsing asks for a shorter popup, so also close any open list.
+    if (!open) {
+      closeChoices();
+    }
     show(open);
     void setPopupMoreSettingsOpen(open).catch(() => {});
   });

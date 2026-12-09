@@ -32,9 +32,12 @@ export function fillChoicesFromSelect(
 
 /**
  * Card rows that open their choices in place, like the overlay menu.
- * Returns a function that shows the current choice on each row again.
+ * `refresh` shows the current choice on each row again; `closeAll` closes every row.
  */
-export function initChoiceGroups(card: HTMLElement): () => void {
+export function initChoiceGroups(card: HTMLElement): {
+  refresh: () => void;
+  closeAll: () => void;
+} {
   const groups = Array.from(
     card.querySelectorAll<HTMLElement>(".settings-group"),
     (group) => ({
@@ -95,8 +98,14 @@ export function initChoiceGroups(card: HTMLElement): () => void {
     choices.addEventListener("change", refresh);
   }
 
+  const closeAll = (): void => {
+    for (const group of groups) {
+      setExpanded(group, false);
+    }
+  };
+
   refresh();
-  return refresh;
+  return { refresh, closeAll };
 }
 
 /** Finds a required element inside `root`. */

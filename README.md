@@ -44,7 +44,7 @@ Text recognition runs locally in your browser. Translation uses Google Translate
 
 You can also right-click an image and choose **Translate this image**.
 
-To translate images with one click, enable **Show a translate button on images** in the popup or the extension settings. A button then appears in the corner of an image when you hover over it.
+To translate images with one click, enable **Show translate button on images** in the popup or the extension settings. A button then appears in the corner of an image when you hover over it.
 
 Keyboard shortcuts:
 

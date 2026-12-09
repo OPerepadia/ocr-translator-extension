@@ -140,6 +140,8 @@ test("the popup's display mode control saves the chosen mode", async () => {
     });
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${new URL(worker.url()).host}/popup.html`);
+    // Display mode sits in the collapsed part of the card.
+    await popup.getByRole("button", { name: "More settings" }).click();
     const panel = popup.getByRole("radio", { name: "Panel" });
     await expect(popup.getByRole("radio", { name: "Overlay" })).toBeChecked();
 

@@ -289,16 +289,15 @@ label.settings-row:has(.switch) {
   white-space: nowrap;
 }
 
-/* Points right when closed and down when open. */
+/* Points down when closed and up when open: the choices open below the row. */
 .settings-chevron {
   display: inline-flex;
   flex: none;
   color: var(--muted);
-  transform: rotate(-90deg);
 }
 
 .settings-group-head[aria-expanded="true"] .settings-chevron {
-  transform: none;
+  transform: rotate(180deg);
 }
 
 .settings-choices {
