@@ -12,7 +12,7 @@
     "message": "Переклад наживо"
   },
   "commandTranslateAllImages": {
-    "message": "Перекладати всі зображення"
+    "message": "Перекласти всі зображення"
   },
   "contextTranslateScreenRegion": {
     "message": "Перекласти ділянку/зображення…"
@@ -330,10 +330,10 @@
     "message": "Перекладайте ділянку екрана в реальному часі, наприклад вшиті у відео субтитри."
   },
   "popupTranslateAllImages": {
-    "message": "Перекладати всі зображення"
+    "message": "Перекласти всі зображення"
   },
   "popupTranslateAllImagesHint": {
-    "message": "Автоматично перекладати зображення на поточному сайті"
+    "message": "Автоматично перекладати зображення на цьому сайті"
   },
   "pageImagesLooking": {
     "message": "Пошук зображень…"

@@ -420,8 +420,10 @@ label.settings-row:has(.switch) {
 }
 
 .popup-toggle-title {
-  font-size: 13px;
-  font-weight: 500;
+  /* A bit softer than plain text, so the bold title does not stand out too much. */
+  color: color-mix(in srgb, var(--text) 85%, var(--card-bg));
+  font-size: 14px;
+  font-weight: 650;
 }
 
 .popup-toggle-description {

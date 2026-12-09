@@ -333,7 +333,7 @@
     "message": "すべての画像を翻訳"
   },
   "popupTranslateAllImagesHint": {
-    "message": "現在のサイトの画像を自動で翻訳"
+    "message": "このサイトの画像を自動で翻訳"
   },
   "pageImagesLooking": {
     "message": "画像を探しています…"

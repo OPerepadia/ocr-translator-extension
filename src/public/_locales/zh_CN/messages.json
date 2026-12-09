@@ -333,7 +333,7 @@
     "message": "翻译所有图片"
   },
   "popupTranslateAllImagesHint": {
-    "message": "自动翻译当前网站上的图片"
+    "message": "自动翻译此网站上的图片"
   },
   "pageImagesLooking": {
     "message": "正在查找图片…"
