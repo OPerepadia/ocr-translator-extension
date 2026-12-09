@@ -1,6 +1,8 @@
 # Translate all images
 
-The popup's **Translate all images** button translates the large images on a page and draws the translation over each one. A bar in the corner shows the progress and holds the controls for all images. The code is in [`page-images.ts`](../src/entrypoints/content/page-images.ts).
+The popup's **Translate all images** switch translates the large images on a page and draws the translation over each one. It works in one tab: it keeps going as the tab opens other pages of the same site, and goes off for good when the tab opens another site. A bar in the corner shows the progress and holds the controls for all images; its close button turns the switch off. The code is in [`page-images.ts`](../src/entrypoints/content/page-images.ts) and [`image-tabs.ts`](../src/background/image-tabs.ts).
+
+Each page asks the background once whether its tab is on. The background does not watch tabs, so a visit to a page the extension cannot run on, such as a browser page, does not turn the switch off.
 
 ## Which images
 
@@ -34,6 +36,5 @@ The popup's **Translate all images** button translates the large images on a pag
 ## Other features
 
 - The translations are hidden while a region is selected, so its screenshot does not read them.
-- Live translation closes the session, since it reads the screen.
-- The image hover button is off while the session is open.
-- Navigating to another page closes the session.
+- The image hover button is off while the bar is open.
+- Starting live translation turns the switch off, since live translation reads the screen.

@@ -112,7 +112,7 @@ test("translates a large image from its hover button", async () => {
   }
 });
 
-test("the popup toggle shows and changes the image button setting", async () => {
+test("the settings switch shows and changes the image button setting", async () => {
   const extensionPath = resolve(".output/chrome-mv3");
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
   const context = await chromium.launchPersistentContext("", {
@@ -129,27 +129,27 @@ test("the popup toggle shows and changes the image button setting", async () => 
     const worker =
       context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
     await worker.evaluate(() => chrome.storage.local.set({ uiLocale: "en" }));
-    const popupUrl = `chrome-extension://${new URL(worker.url()).host}/popup.html`;
+    const optionsUrl = `chrome-extension://${new URL(worker.url()).host}/options.html#display-options`;
     const stored = () =>
       worker.evaluate(
         async () =>
           (await chrome.storage.local.get("imageHoverButton")).imageHoverButton,
       );
 
-    const popup = await context.newPage();
-    await popup.goto(popupUrl);
-    const toggle = popup.getByLabel("Show a translate button on images");
+    const options = await context.newPage();
+    await options.goto(optionsUrl);
+    const toggle = options.getByLabel("Show a translate button on images");
     await expect(toggle).not.toBeChecked();
 
     await toggle.check();
     await expect.poll(stored).toBe(true);
 
-    // A value set elsewhere, such as in Options, shows when the popup opens.
+    // A saved value shows when the page opens.
     await worker.evaluate(() => chrome.storage.local.set({ imageHoverButton: false }));
-    await popup.reload();
+    await options.reload();
     await expect(toggle).not.toBeChecked();
     await worker.evaluate(() => chrome.storage.local.set({ imageHoverButton: true }));
-    await popup.reload();
+    await options.reload();
     await expect(toggle).toBeChecked();
 
     await toggle.uncheck();

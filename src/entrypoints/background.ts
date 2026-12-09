@@ -6,6 +6,7 @@ import {
 import { createCaptureStore } from "@/background/capture-store";
 import { startKeyboardCommand } from "@/background/command";
 import { startContextMenu } from "@/background/context-menu";
+import { createImageTabs } from "@/background/image-tabs";
 import { startBackgroundLocalization } from "@/background/localization";
 import {
   canHostWorker,
@@ -40,7 +41,12 @@ export default defineBackground(() => {
   const settingsRepository = createSettingsRepository();
   const localeReady = startBackgroundLocalization();
 
-  startKeyboardCommand();
+  const imageTabs = createImageTabs({
+    storage: browser.storage.session,
+    tabs: browser.tabs,
+  });
+
+  startKeyboardCommand(browser, { toggleImages: imageTabs.toggle });
   startContextMenu(browser, localeReady);
   // Clear the uninstall URL retained by browsers that ran an older version.
   void browser.runtime.setUninstallURL("").catch(() => {});
@@ -56,6 +62,7 @@ export default defineBackground(() => {
       createTranslationProvider,
       detectLanguage,
       speakText,
+      imageTabs,
     },
     localeReady,
   );

@@ -76,9 +76,10 @@ describe("keyboard command", () => {
     });
   });
 
-  it("translates all images in the top frame of the active tab", async () => {
+  it("turns Translate all images on or off in the active tab", async () => {
     let onCommand: ((command: string) => void) | undefined;
     const sendMessage = vi.fn(async () => undefined);
+    const toggleImages = vi.fn(async () => {});
     const api = {
       commands: {
         onCommand: {
@@ -93,16 +94,11 @@ describe("keyboard command", () => {
       },
     } as unknown as CommandApi;
 
-    startKeyboardCommand(api);
+    startKeyboardCommand(api, { toggleImages });
     onCommand?.(START_PAGE_IMAGES_COMMAND);
 
-    await vi.waitFor(() => {
-      expect(sendMessage).toHaveBeenCalledWith(
-        7,
-        { type: "START_PAGE_IMAGES" },
-        { frameId: 0 },
-      );
-    });
+    await vi.waitFor(() => expect(toggleImages).toHaveBeenCalledWith(7));
+    expect(sendMessage).not.toHaveBeenCalled();
   });
 
   it("ignores other commands and tabs without an id", async () => {

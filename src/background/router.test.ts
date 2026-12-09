@@ -1588,4 +1588,34 @@ describe("page images", () => {
       }),
     );
   });
+
+  it("asks about the sender's own page, or the tab the popup names", async () => {
+    const imageTabs = {
+      isOn: vi.fn(async () => true),
+      set: vi.fn(async () => {}),
+      toggle: vi.fn(async () => {}),
+    };
+    start({ imageTabs });
+
+    await expect(
+      invoke(
+        listener,
+        { type: "GET_PAGE_IMAGES_AUTO" },
+        { tab: { id: 7, url: "https://site.example.com/ch/2" }, frameId: 0 },
+      ),
+    ).resolves.toBe(true);
+    expect(imageTabs.isOn).toHaveBeenCalledWith(7, "https://site.example.com/ch/2");
+
+    await invoke(listener, { type: "GET_PAGE_IMAGES_AUTO", tabId: 9 }, {});
+    expect(imageTabs.isOn).toHaveBeenLastCalledWith(9, undefined);
+
+    await invoke(listener, { type: "SET_PAGE_IMAGES_AUTO", tabId: 9, enabled: true }, {});
+    expect(imageTabs.set).toHaveBeenCalledWith(9, true);
+    await invoke(
+      listener,
+      { type: "SET_PAGE_IMAGES_AUTO", enabled: false },
+      { tab: { id: 7 }, frameId: 0 },
+    );
+    expect(imageTabs.set).toHaveBeenLastCalledWith(7, false);
+  });
 });

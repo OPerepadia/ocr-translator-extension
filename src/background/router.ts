@@ -12,6 +12,7 @@ import type {
   SpeakResponse,
   TranslationProvidersResponse,
 } from "../shared/messages";
+import type { ImageTabs } from "./image-tabs";
 import { encodeSnapshot } from "../shared/image";
 import { t } from "../shared/i18n";
 import { onRequest, sendToContent } from "../shared/runtime-messaging";
@@ -70,6 +71,8 @@ export interface RouterDependencies {
   /** Detect the source language of text (browser.i18n.detectLanguage). */
   detectLanguage(text: string): Promise<LangCode | undefined>;
   speakText(text: string, lang: LangCode): Promise<string[]>;
+  /** Tabs that translate their images automatically. */
+  imageTabs: ImageTabs;
 }
 
 interface Origin {
@@ -144,6 +147,23 @@ export function startRouter(
         );
       case "SAVE_TRANSLATION_CHOICE":
         return handleSaveTranslationChoice(dependencies, message);
+      case "GET_PAGE_IMAGES_AUTO": {
+        const id = message.tabId ?? tabId;
+        // The content script asks about the page it runs in.
+        const url =
+          message.tabId === undefined
+            ? (origin.sender.tab?.url ?? origin.sender.url)
+            : undefined;
+        return id === undefined
+          ? false
+          : dependencies.imageTabs.isOn(id, url);
+      }
+      case "SET_PAGE_IMAGES_AUTO": {
+        const id = message.tabId ?? tabId;
+        return id === undefined
+          ? undefined
+          : dependencies.imageTabs.set(id, message.enabled);
+      }
       case "LIVE_FRAME_REQUEST":
         return cancellable(message.requestId, (signal) =>
           handleLiveFrameRequest(

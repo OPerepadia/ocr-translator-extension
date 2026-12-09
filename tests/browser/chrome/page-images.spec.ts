@@ -444,3 +444,82 @@ test("shows cards only on the part of an image the page shows", async () => {
     await context.close();
   }
 });
+
+test("keeps translating images on other pages of the site in the same tab", async () => {
+  const { context, worker } = await launch();
+
+  try {
+    const page = await context.newPage();
+    const images: Record<string, Buffer> = {
+      "first.png": await drawText(page, ["HELLO"]),
+      "second.png": await drawText(page, ["SAMPLE"]),
+    };
+    await context.route(`${IMAGE_URL}*`, (route) =>
+      route.fulfill({
+        contentType: "image/png",
+        body: images[new URL(route.request().url()).pathname.slice(1)],
+      }),
+    );
+    // Two pages of one site, and a page of another site.
+    const html = (image: string) =>
+      `<!doctype html><body style="margin:0; background:#fff">
+        <img src="${IMAGE_URL}${image}"
+          style="position:absolute; left:40px; top:40px; width:400px; height:260px">
+      </body>`;
+    await context.route("http://site.test/*", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: html(route.request().url().endsWith("/2") ? "second.png" : "first.png"),
+      }),
+    );
+    await context.route("http://other.test/*", (route) =>
+      route.fulfill({ contentType: "text/html", body: html("first.png") }),
+    );
+
+    // An extension page turns it on, as the popup does.
+    const extensionId = new URL(worker.url()).host;
+    const controller = await context.newPage();
+    await controller.goto(`chrome-extension://${extensionId}/options.html`);
+    const setOn = async (enabled: boolean): Promise<void> => {
+      const tabId = await worker.evaluate(async () => {
+        const [tab] = await chrome.tabs.query({ url: "http://site.test/*" });
+        return tab!.id!;
+      });
+      await controller.evaluate(
+        ([id, on]) =>
+          chrome.runtime.sendMessage({ type: "SET_PAGE_IMAGES_AUTO", tabId: id, enabled: on }),
+        [tabId, enabled] as const,
+      );
+    };
+
+    const bar = page.locator(".ocr-translate-page-bar");
+    const cards = page.locator(".ocr-translate-overlay-translation-box");
+    await page.goto("http://site.test/1");
+    await page.waitForTimeout(500);
+    await setOn(true);
+    await expect(cards.filter({ hasText: /DE HELLO/ })).toBeVisible({ timeout: 60_000 });
+
+    // The next page of the site starts by itself.
+    await page.goto("http://site.test/2");
+    await expect(cards.filter({ hasText: /DE SAMPLE/ })).toBeVisible({ timeout: 60_000 });
+
+    // Another site turns it off, and it stays off back on the first site.
+    await page.goto("http://other.test/1");
+    await page.waitForTimeout(1500);
+    await expect(bar).toHaveCount(0);
+    await page.goto("http://site.test/1");
+    await page.waitForTimeout(1500);
+    await expect(bar).toHaveCount(0);
+
+    // Closing the bar turns it off for the tab.
+    await setOn(true);
+    await expect(cards.filter({ hasText: /DE HELLO/ })).toBeVisible({ timeout: 60_000 });
+    await bar.getByRole("button", { name: "Stop translation and close overlay" }).click();
+    await expect(bar).toHaveCount(0);
+    await page.reload();
+    await page.waitForTimeout(1500);
+    await expect(bar).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});

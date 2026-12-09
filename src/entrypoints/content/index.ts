@@ -327,6 +327,30 @@ export default defineContentScript({
       }
     });
 
+    // Translates the large images on the page, or retries and picks up new
+    // choices when it already does.
+    const startImages = (): void => {
+      // Live translation reads the screen, where these overlays would be.
+      stopLive();
+      cancelSelectionOverlay();
+      withUi(() => {
+        if (pageImages) {
+          pageImages.restart();
+          return;
+        }
+        if (!uiRoot) {
+          return;
+        }
+        pageImages = startPageImages({
+          uiRoot,
+          onTurnOff: turnOffImages,
+          onClose: () => {
+            pageImages = undefined;
+          },
+        });
+      });
+    };
+
     const handleRuntimeMessage = (
       rawMessage: unknown,
       _sender: unknown,
@@ -351,25 +375,10 @@ export default defineContentScript({
           startImageTranslation(() => runImageFlow(message.imageUrl));
           break;
         case "START_PAGE_IMAGES":
-          // Live translation reads the screen, where these overlays would be.
-          stopLive();
-          cancelSelectionOverlay();
-          withUi(() => {
-            if (pageImages) {
-              pageImages.restart();
-              return;
-            }
-            if (!uiRoot) {
-              return;
-            }
-            startNavigationWatch(closePageUi);
-            pageImages = startPageImages({
-              uiRoot,
-              onClose: () => {
-                pageImages = undefined;
-              },
-            });
-          });
+          startImages();
+          break;
+        case "STOP_PAGE_IMAGES":
+          pageImages?.close();
           break;
         case "FRAME_IMAGE_AT_POINT":
           receiveFrameImage(message);
@@ -408,6 +417,30 @@ export default defineContentScript({
       return undefined;
     };
     browser.runtime.onMessage.addListener(handleRuntimeMessage);
+
+    // A tab that translates its images automatically keeps doing so on every
+    // page of the site it was turned on for.
+    const startImagesIfOn = (): void => {
+      void sendRequest<boolean>({ type: "GET_PAGE_IMAGES_AUTO" })
+        .then((on) => {
+          if (on) {
+            startImages();
+          } else {
+            pageImages?.close();
+          }
+        })
+        .catch(() => {});
+    };
+    if (window === window.top) {
+      startImagesIfOn();
+      // A page restored by Back or Forward may be out of date.
+      ctx.addEventListener(window, "pageshow", (event) => {
+        if ((event as PageTransitionEvent).persisted) {
+          startImagesIfOn();
+        }
+      });
+    }
+
     ctx.onInvalidated(() => {
       pageImages?.close();
       stopHoverButton?.();
@@ -430,9 +463,9 @@ export default defineContentScript({
 });
 
 // Navigation and modal dismissal invalidate the content behind the capture.
+// Translated page images stay: they follow the page as it changes.
 function closePageUi(): void {
   selectionGeneration += 1;
-  pageImages?.close();
   stopLive();
   cancelActiveRequest();
   cancelSelectionOverlay();
@@ -446,6 +479,13 @@ function closePageUi(): void {
   lastClip = undefined;
   lastContextImage = undefined;
   pendingText = "";
+}
+
+// The tab stops translating images automatically.
+function turnOffImages(): void {
+  void sendRequest({ type: "SET_PAGE_IMAGES_AUTO", enabled: false }).catch(
+    () => {},
+  );
 }
 
 // Drops the in-flight request and tells the background to abort it.
@@ -537,7 +577,10 @@ function startLive(rect: Rect, textScale: LiveTextScale): void {
   }
   stopLive();
   // The result views are drawn on the page, so they would be read as well.
-  pageImages?.close();
+  if (pageImages) {
+    pageImages.close();
+    turnOffImages();
+  }
   cancelActiveRequest();
   closePopup({ notify: false });
   closeOverlay();

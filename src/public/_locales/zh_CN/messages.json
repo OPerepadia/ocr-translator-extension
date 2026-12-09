@@ -327,7 +327,7 @@
     "message": "翻译所有图片"
   },
   "popupTranslateAllImagesHint": {
-    "message": "翻译此页面上所有大图片中的文字。"
+    "message": "自动翻译当前网站上的图片"
   },
   "pageImagesLooking": {
     "message": "正在查找图片…"

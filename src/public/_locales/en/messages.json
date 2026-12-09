@@ -369,11 +369,11 @@
   },
   "popupTranslateAllImages": {
     "message": "Translate all images",
-    "description": "Popup button that translates the text in every large image on the page."
+    "description": "Switch in the popup. While it is on, the images on every page of this site are translated in this tab."
   },
   "popupTranslateAllImagesHint": {
-    "message": "Translate the text in every large image on this page.",
-    "description": "Tooltip of the Translate all images button in the popup."
+    "message": "Auto-translate images on the current site",
+    "description": "Shown under the switch's label. It stays on while the tab opens other pages of the site."
   },
   "pageImagesLooking": {
     "message": "Looking for images…",

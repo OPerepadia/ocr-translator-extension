@@ -194,6 +194,20 @@ export type BackgroundRequest =
       targetLang?: LangCode;
       providerId?: string;
     }
+  // Content or popup -> background: whether a tab translates its images
+  // automatically. The content script leaves out `tabId` to ask about its own
+  // tab. The response resolves to a boolean.
+  | {
+      type: "GET_PAGE_IMAGES_AUTO";
+      tabId?: number;
+    }
+  // Content or popup -> background: turn "Translate all images" on or off for
+  // a tab, and start or stop it there. Without `tabId`, the sender's tab.
+  | {
+      type: "SET_PAGE_IMAGES_AUTO";
+      tabId?: number;
+      enabled: boolean;
+    }
   // Content -> background: abort the in-flight pipeline
   // so an abandoned recognition stops occupying the single OCR worker.
   | {
@@ -219,9 +233,14 @@ export type ContentMessage =
       type: "START_IMAGE_TRANSLATION";
       imageUrl: string;
     }
-  // Popup -> content (top frame): translate every large image on the page.
+  // Background -> content (top frame): translate the large images on the page.
   | {
       type: "START_PAGE_IMAGES";
+    }
+  // Background -> content (top frame): stop translating images and remove the
+  // translations.
+  | {
+      type: "STOP_PAGE_IMAGES";
     }
   // Background -> content tab: which pipeline step is running, so the loading
   // popup can show the current status (recognizing, translating, …).

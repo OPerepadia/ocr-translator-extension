@@ -221,20 +221,37 @@ select {
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
+/* A settings card: a soft surface with no border, so it does not look like
+   the buttons below. */
 .popup-toggle {
   display: flex;
   grid-column: 1 / -1;
   gap: 12px;
   align-items: center;
   justify-content: space-between;
-  min-height: 36px;
-  border-radius: 8px;
-  padding: 0 10px 0 12px;
-  background: color-mix(in srgb, var(--text) 9%, transparent);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--text) 5%, var(--bg));
   color: var(--text);
-  font-size: 13px;
-  font-weight: 500;
   cursor: pointer;
+}
+
+.popup-toggle-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.popup-toggle-title {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.popup-toggle-description {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
 }
 
 .popup-toggle input {
@@ -438,7 +455,8 @@ select:disabled,
   grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: 1fr;
   gap: 8px;
-  margin-top: 20px;
+  /* The switch above sits as close as the buttons sit to each other. */
+  margin-top: 8px;
 }
 
 .popup-actions button {
@@ -524,7 +542,7 @@ select:focus-visible,
 }
 
 .popup-message {
-  margin: 14px 0 -3px;
+  margin: 8px 0 0;
   border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
   border-radius: 6px;
   padding: 9px 10px;

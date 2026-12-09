@@ -22,18 +22,15 @@ import {
   translationProviderLabel,
 } from "@/shared/i18n";
 import { isFirefoxLocalFileAccessDenied } from "@/shared/local-file-access";
-import { sendToContent } from "@/shared/runtime-messaging";
+import { sendRequest, sendToContent } from "@/shared/runtime-messaging";
 import {
   createSettingsRepository,
   getDisplayMode,
-  getImageHoverButton,
   setDisplayMode,
-  setImageHoverButton,
   type DisplayMode,
 } from "@/shared/storage";
 import type { Settings } from "@/shared/types";
 import {
-  IMAGES_ICON,
   LIVE_ICON,
   OVERLAY_ICON,
   PANEL_ICON,
@@ -45,7 +42,6 @@ import { languageName } from "@/entrypoints/content/language-picker";
 import { replaceSelectWithOptionPicker } from "@/entrypoints/content/option-picker";
 import {
   getStartLiveSelectionShortcut,
-  getStartPageImagesShortcut,
   getStartSelectionShortcut,
 } from "@/shared/shortcut";
 import "./style.css";
@@ -63,7 +59,6 @@ async function initPopup(): Promise<void> {
   elements.openSettings.innerHTML = SETTINGS_ICON;
   requiredElement("select-area-main", HTMLElement).insertAdjacentHTML("afterbegin", SELECT_AREA_ICON);
   requiredElement("live-translate-main", HTMLElement).insertAdjacentHTML("afterbegin", LIVE_ICON);
-  requiredElement("translate-images-main", HTMLElement).insertAdjacentHTML("afterbegin", IMAGES_ICON);
   for (const input of elements.displayModeInputs) {
     input.insertAdjacentHTML(
       "afterend",
@@ -76,13 +71,11 @@ async function initPopup(): Promise<void> {
   void showShortcutHint(elements);
 
   try {
-    const [settings, displayMode, imageHoverButton, [activeTab]] =
-      await Promise.all([
-        settingsRepository.get(),
-        getDisplayMode(),
-        getImageHoverButton(),
-        browser.tabs.query({ active: true, currentWindow: true }),
-      ]);
+    const [settings, displayMode, [activeTab]] = await Promise.all([
+      settingsRepository.get(),
+      getDisplayMode(),
+      browser.tabs.query({ active: true, currentWindow: true }),
+    ]);
     currentSettings = settings;
 
     fillLanguageSelect(
@@ -111,9 +104,12 @@ async function initPopup(): Promise<void> {
     for (const input of elements.displayModeInputs) {
       input.checked = input.value === displayMode;
     }
-    elements.imageHoverButton.checked = imageHoverButton;
 
-    elements.controls.addEventListener("change", () => {
+    elements.controls.addEventListener("change", (event) => {
+      // The switch belongs to the tab, not to the settings.
+      if (event.target === elements.translateAllImages) {
+        return;
+      }
       const ocrProviderId = elements.ocrProvider.value;
       if (ocrProviderId !== currentSettings.ocr.providerId) {
         // Keep the language when the new model can read it.
@@ -156,9 +152,6 @@ async function initPopup(): Promise<void> {
     elements.liveTranslate.addEventListener("click", () => {
       void startPageAction(elements, "START_LIVE_SELECTION");
     });
-    elements.translateImages.addEventListener("click", () => {
-      void startPageAction(elements, "START_PAGE_IMAGES");
-    });
     setActionsDisabled(elements, false);
 
     if (
@@ -170,6 +163,8 @@ async function initPopup(): Promise<void> {
       await isFirefoxLocalFileAccessDenied(browser, activeTab.url)
     ) {
       disableSelection(elements, t("popupLocalFilePermission"));
+    } else {
+      await initTranslateAllImages(elements, activeTab.id);
     }
   } catch (error) {
     console.error("[Screen OCR Translator] Failed to initialize popup", error);
@@ -181,7 +176,6 @@ async function showShortcutHint(elements: PopupElements): Promise<void> {
   const hints = [
     [elements.shortcutKey, getStartSelectionShortcut],
     [elements.liveShortcutKey, getStartLiveSelectionShortcut],
-    [elements.imagesShortcutKey, getStartPageImagesShortcut],
   ] as const;
   await Promise.all(
     hints.map(async ([key, getShortcut]) => {
@@ -268,11 +262,9 @@ function queuePopupSave(elements: PopupElements): void {
   )
     ? "panel"
     : "overlay";
-  const nextImageHoverButton = elements.imageHoverButton.checked;
   pendingSave = pendingSave.catch(() => {}).then(async () => {
     await settingsRepository.set(nextSettings);
     await setDisplayMode(nextDisplayMode);
-    await setImageHoverButton(nextImageHoverButton);
   });
   void pendingSave.then(clearSaveError, (error: unknown) => {
     console.error(
@@ -285,7 +277,7 @@ function queuePopupSave(elements: PopupElements): void {
 
 async function startPageAction(
   elements: PopupElements,
-  type: "START_SELECTION" | "START_LIVE_SELECTION" | "START_PAGE_IMAGES",
+  type: "START_SELECTION" | "START_LIVE_SELECTION",
 ): Promise<void> {
   setActionsDisabled(elements, true);
   elements.openSettings.disabled = true;
@@ -383,12 +375,58 @@ function clearSaveError(): void {
   }
 }
 
-// The buttons that start something on the page.
+// The buttons that start something on the page. The switch for images waits
+// until its state for the tab is known.
 function setActionsDisabled(elements: PopupElements, disabled: boolean): void {
   elements.selectArea.disabled = disabled;
   elements.liveTranslate.disabled = disabled;
-  elements.translateImages.disabled = disabled;
+  elements.translateAllImages.disabled =
+    disabled || elements.translateAllImages.dataset.ready !== "true";
 }
+
+// The switch that translates images automatically in this tab.
+async function initTranslateAllImages(
+  elements: PopupElements,
+  tabId: number,
+): Promise<void> {
+  try {
+    elements.translateAllImages.checked = await sendRequest<boolean>({
+      type: "GET_PAGE_IMAGES_AUTO",
+      tabId,
+    });
+  } catch {
+    elements.translateAllImages.checked = false;
+  }
+  elements.translateAllImages.dataset.ready = "true";
+  elements.translateAllImages.disabled = elements.selectArea.disabled;
+  elements.translateAllImages.addEventListener("change", () => {
+    void setTranslateAllImages(elements, tabId);
+  });
+}
+
+async function setTranslateAllImages(
+  elements: PopupElements,
+  tabId: number,
+): Promise<void> {
+  const enabled = elements.translateAllImages.checked;
+  elements.translateAllImages.disabled = true;
+  try {
+    // Images are read with the settings, so a change must be saved first.
+    await pendingSave;
+    await sendRequest({ type: "SET_PAGE_IMAGES_AUTO", tabId, enabled });
+  } catch (error) {
+    elements.translateAllImages.checked = !enabled;
+    showMessage(
+      elements,
+      isContentScriptUnavailableError(error)
+        ? t("popupReloadPage")
+        : t("popupCouldNotStart"),
+    );
+  } finally {
+    elements.translateAllImages.disabled = false;
+  }
+}
+
 
 function disableSelection(elements: PopupElements, message: string): void {
   setActionsDisabled(elements, true);
@@ -420,15 +458,13 @@ interface PopupElements {
   ocrProvider: HTMLSelectElement;
   translationProvider: HTMLSelectElement;
   displayModeInputs: HTMLInputElement[];
-  imageHoverButton: HTMLInputElement;
+  translateAllImages: HTMLInputElement;
   openSettings: HTMLButtonElement;
   selectArea: HTMLButtonElement;
   liveTranslate: HTMLButtonElement;
-  translateImages: HTMLButtonElement;
   message: HTMLParagraphElement;
   shortcutKey: HTMLElement;
   liveShortcutKey: HTMLElement;
-  imagesShortcutKey: HTMLElement;
 }
 
 function getPopupElements(): PopupElements {
@@ -446,15 +482,13 @@ function getPopupElements(): PopupElements {
         'input[name="display-mode"]',
       ),
     ),
-    imageHoverButton: requiredElement("image-hover-button", HTMLInputElement),
+    translateAllImages: requiredElement("translate-all-images", HTMLInputElement),
     openSettings: requiredElement("open-settings", HTMLButtonElement),
     selectArea: requiredElement("select-area", HTMLButtonElement),
     liveTranslate: requiredElement("live-translate", HTMLButtonElement),
-    translateImages: requiredElement("translate-images", HTMLButtonElement),
     message: requiredElement("message", HTMLParagraphElement),
     shortcutKey: requiredElement("shortcut-key", HTMLElement),
     liveShortcutKey: requiredElement("live-shortcut-key", HTMLElement),
-    imagesShortcutKey: requiredElement("images-shortcut-key", HTMLElement),
   };
 }
 

@@ -68,6 +68,8 @@ import {
 export interface PageImagesOptions {
   /** The mounted UI root. */
   uiRoot: HTMLElement;
+  /** The user closed the bar, so the tab stops translating images. */
+  onTurnOff(): void;
   onClose(): void;
 }
 
@@ -917,7 +919,10 @@ export function startPageImages(options: PageImagesOptions): PageImages {
     modeButton.classList.add("ocr-translate-overlay-mode-button");
     modeButton.setAttribute("aria-keyshortcuts", "Shift");
 
-    const closeButton = iconButton(CLOSE_ICON, t("pageImagesClose"), close);
+    const closeButton = iconButton(CLOSE_ICON, t("pageImagesClose"), () => {
+      options.onTurnOff();
+      close();
+    });
     closeButton.classList.add("ocr-translate-overlay-close");
 
     barElement.append(

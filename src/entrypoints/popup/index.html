@@ -52,12 +52,26 @@
             </label>
           </div>
         </fieldset>
-        <label
-          class="popup-toggle"
-          data-i18n-title="optionsImageHoverButtonHint"
-        >
-          <span data-i18n="optionsImageHoverButton"></span>
-          <input type="checkbox" id="image-hover-button" />
+        <label class="popup-toggle">
+          <span class="popup-toggle-text">
+            <span
+              id="translate-all-images-title"
+              class="popup-toggle-title"
+              data-i18n="popupTranslateAllImages"
+            ></span>
+            <span
+              id="translate-all-images-description"
+              class="popup-toggle-description"
+              data-i18n="popupTranslateAllImagesHint"
+            ></span>
+          </span>
+          <input
+            type="checkbox"
+            id="translate-all-images"
+            aria-labelledby="translate-all-images-title"
+            aria-describedby="translate-all-images-description"
+            disabled
+          />
         </label>
       </fieldset>
 
@@ -80,18 +94,6 @@
             <span data-i18n="popupLiveTranslation"></span>
           </span>
           <kbd id="live-shortcut-key" class="shortcut-key" hidden></kbd>
-        </button>
-        <button
-          id="translate-images"
-          class="secondary-button"
-          type="button"
-          data-i18n-title="popupTranslateAllImagesHint"
-          disabled
-        >
-          <span id="translate-images-main" class="button-main">
-            <span data-i18n="popupTranslateAllImages"></span>
-          </span>
-          <kbd id="images-shortcut-key" class="shortcut-key" hidden></kbd>
         </button>
       </div>
     </main>
