@@ -112,7 +112,7 @@ test("translates a large image from its hover button", async () => {
   }
 });
 
-test("the settings switch shows and changes the image button setting", async () => {
+test("the popup toggle shows and changes the image button setting", async () => {
   const extensionPath = resolve(".output/chrome-mv3");
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
   const context = await chromium.launchPersistentContext("", {
@@ -129,27 +129,30 @@ test("the settings switch shows and changes the image button setting", async () 
     const worker =
       context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
     await worker.evaluate(() => chrome.storage.local.set({ uiLocale: "en" }));
-    const optionsUrl = `chrome-extension://${new URL(worker.url()).host}/options.html#display-options`;
+    const popupUrl = `chrome-extension://${new URL(worker.url()).host}/popup.html`;
     const stored = () =>
       worker.evaluate(
         async () =>
           (await chrome.storage.local.get("imageHoverButton")).imageHoverButton,
       );
 
-    const options = await context.newPage();
-    await options.goto(optionsUrl);
-    const toggle = options.getByLabel("Show a translate button on images");
+    const popup = await context.newPage();
+    await popup.goto(popupUrl);
+    const toggle = popup.getByLabel("Show translate button on images");
+    // The switch sits in the collapsed part of the card. It stays open after reloads.
+    await expect(toggle).toBeHidden();
+    await popup.getByRole("button", { name: "More settings" }).click();
     await expect(toggle).not.toBeChecked();
 
     await toggle.check();
     await expect.poll(stored).toBe(true);
 
-    // A saved value shows when the page opens.
+    // A value set elsewhere, such as in Options, shows when the popup opens.
     await worker.evaluate(() => chrome.storage.local.set({ imageHoverButton: false }));
-    await options.reload();
+    await popup.reload();
     await expect(toggle).not.toBeChecked();
     await worker.evaluate(() => chrome.storage.local.set({ imageHoverButton: true }));
-    await options.reload();
+    await popup.reload();
     await expect(toggle).toBeChecked();
 
     await toggle.uncheck();

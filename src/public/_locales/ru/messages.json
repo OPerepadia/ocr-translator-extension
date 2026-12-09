@@ -308,6 +308,12 @@
   "popupResultMode": {
     "message": "Режим отображения"
   },
+  "popupMoreSettings": {
+    "message": "Больше настроек"
+  },
+  "popupFewerSettings": {
+    "message": "Меньше настроек"
+  },
   "popupDisplayModeOverlay": {
     "message": "Оверлей"
   },

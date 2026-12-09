@@ -308,6 +308,12 @@
   "popupResultMode": {
     "message": "显示模式"
   },
+  "popupMoreSettings": {
+    "message": "更多设置"
+  },
+  "popupFewerSettings": {
+    "message": "收起设置"
+  },
   "popupDisplayModeOverlay": {
     "message": "覆盖层"
   },

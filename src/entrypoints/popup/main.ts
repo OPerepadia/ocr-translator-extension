@@ -26,25 +26,38 @@ import { sendRequest, sendToContent } from "@/shared/runtime-messaging";
 import {
   createSettingsRepository,
   getDisplayMode,
+  getImageHoverButton,
+  getPopupMoreSettingsOpen,
   setDisplayMode,
+  setImageHoverButton,
+  setPopupMoreSettingsOpen,
   type DisplayMode,
 } from "@/shared/storage";
 import type { Settings } from "@/shared/types";
 import {
+  CHEVRON_ICON,
+  DISPLAY_MODE_ICON,
+  IMAGE_ICON,
   LIVE_ICON,
-  OVERLAY_ICON,
-  PANEL_ICON,
+  RECOGNIZE_TEXT_ICON,
   SELECT_AREA_ICON,
   SETTINGS_ICON,
-  translationProviderIcon,
+  TRANSLATE_ICON,
 } from "@/entrypoints/content/icons";
 import { languageName } from "@/entrypoints/content/language-picker";
-import { replaceSelectWithOptionPicker } from "@/entrypoints/content/option-picker";
+import { fillChoicesFromSelect, initChoiceGroups, part } from "./choice-group";
 import {
   getStartLiveSelectionShortcut,
   getStartSelectionShortcut,
 } from "@/shared/shortcut";
 import "./style.css";
+
+const SETTINGS_ROW_ICONS: Record<string, string> = {
+  recognize: RECOGNIZE_TEXT_ICON,
+  translate: TRANSLATE_ICON,
+  display: DISPLAY_MODE_ICON,
+  image: IMAGE_ICON,
+};
 
 const settingsRepository = createSettingsRepository();
 let currentSettings: Settings;
@@ -59,23 +72,26 @@ async function initPopup(): Promise<void> {
   elements.openSettings.innerHTML = SETTINGS_ICON;
   requiredElement("select-area-main", HTMLElement).insertAdjacentHTML("afterbegin", SELECT_AREA_ICON);
   requiredElement("live-translate-main", HTMLElement).insertAdjacentHTML("afterbegin", LIVE_ICON);
-  for (const input of elements.displayModeInputs) {
-    input.insertAdjacentHTML(
-      "afterend",
-      input.value === "panel" ? PANEL_ICON : OVERLAY_ICON,
-    );
+  for (const icon of document.querySelectorAll<HTMLElement>("[data-row-icon]")) {
+    icon.innerHTML = SETTINGS_ROW_ICONS[icon.dataset.rowIcon ?? ""] ?? "";
   }
+  const choiceGroups = initChoiceGroups(
+    requiredElement("settings-card", HTMLElement),
+  );
   elements.openSettings.addEventListener("click", () => {
     void openSettings(elements);
   });
   void showShortcutHint(elements);
+  void initMoreSettings(choiceGroups.closeAll);
 
   try {
-    const [settings, displayMode, [activeTab]] = await Promise.all([
-      settingsRepository.get(),
-      getDisplayMode(),
-      browser.tabs.query({ active: true, currentWindow: true }),
-    ]);
+    const [settings, displayMode, imageHoverButton, [activeTab]] =
+      await Promise.all([
+        settingsRepository.get(),
+        getDisplayMode(),
+        getImageHoverButton(),
+        browser.tabs.query({ active: true, currentWindow: true }),
+      ]);
     currentSettings = settings;
 
     fillLanguageSelect(
@@ -85,9 +101,10 @@ async function initPopup(): Promise<void> {
       true,
     );
     fillOcrProviderSelect(elements.ocrProvider, settings.ocr.providerId);
-    replaceSelectWithOptionPicker(elements.ocrProvider, {
-      title: (current) => t("panelOcrModel", current.label),
-    });
+    fillChoicesFromSelect(
+      elements.ocrProvider,
+      requiredElement("ocr-provider-choices", HTMLElement),
+    );
     fillLanguageSelect(
       elements.targetLanguage,
       translationTargetLanguages(settings.translation.providerId),
@@ -97,13 +114,15 @@ async function initPopup(): Promise<void> {
       elements.translationProvider,
       settings.translation.providerId,
     );
-    replaceSelectWithOptionPicker(elements.translationProvider, {
-      icon: translationProviderIcon,
-      title: (current) => t("panelTranslationProvider", current.label),
-    });
+    fillChoicesFromSelect(
+      elements.translationProvider,
+      requiredElement("translation-provider-choices", HTMLElement),
+    );
     for (const input of elements.displayModeInputs) {
       input.checked = input.value === displayMode;
     }
+    choiceGroups.refresh();
+    elements.imageHoverButton.checked = imageHoverButton;
 
     elements.controls.addEventListener("change", (event) => {
       // The switch belongs to the tab, not to the settings.
@@ -170,6 +189,29 @@ async function initPopup(): Promise<void> {
     console.error("[Screen OCR Translator] Failed to initialize popup", error);
     disableSelection(elements, t("popupCouldNotStart"));
   }
+}
+
+// The card's last row shows or hides the less used settings.
+async function initMoreSettings(closeChoices: () => void): Promise<void> {
+  const toggle = requiredElement("more-settings-toggle", HTMLButtonElement);
+  const rows = requiredElement("more-settings", HTMLElement);
+  const label = part(toggle, ".settings-more-label", HTMLElement);
+  part(toggle, ".settings-more-icon", HTMLElement).innerHTML = CHEVRON_ICON;
+  const show = (open: boolean): void => {
+    rows.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    label.textContent = t(open ? "popupFewerSettings" : "popupMoreSettings");
+  };
+  show(await getPopupMoreSettingsOpen());
+  toggle.addEventListener("click", () => {
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    // Collapsing asks for a shorter popup, so also close any open list.
+    if (!open) {
+      closeChoices();
+    }
+    show(open);
+    void setPopupMoreSettingsOpen(open).catch(() => {});
+  });
 }
 
 async function showShortcutHint(elements: PopupElements): Promise<void> {
@@ -262,9 +304,11 @@ function queuePopupSave(elements: PopupElements): void {
   )
     ? "panel"
     : "overlay";
+  const nextImageHoverButton = elements.imageHoverButton.checked;
   pendingSave = pendingSave.catch(() => {}).then(async () => {
     await settingsRepository.set(nextSettings);
     await setDisplayMode(nextDisplayMode);
+    await setImageHoverButton(nextImageHoverButton);
   });
   void pendingSave.then(clearSaveError, (error: unknown) => {
     console.error(
@@ -458,6 +502,7 @@ interface PopupElements {
   ocrProvider: HTMLSelectElement;
   translationProvider: HTMLSelectElement;
   displayModeInputs: HTMLInputElement[];
+  imageHoverButton: HTMLInputElement;
   translateAllImages: HTMLInputElement;
   openSettings: HTMLButtonElement;
   selectArea: HTMLButtonElement;
@@ -482,6 +527,7 @@ function getPopupElements(): PopupElements {
         'input[name="display-mode"]',
       ),
     ),
+    imageHoverButton: requiredElement("image-hover-button", HTMLInputElement),
     translateAllImages: requiredElement("translate-all-images", HTMLInputElement),
     openSettings: requiredElement("open-settings", HTMLButtonElement),
     selectArea: requiredElement("select-area", HTMLButtonElement),

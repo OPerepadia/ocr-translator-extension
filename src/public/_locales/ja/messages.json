@@ -308,6 +308,12 @@
   "popupResultMode": {
     "message": "表示モード"
   },
+  "popupMoreSettings": {
+    "message": "その他の設定"
+  },
+  "popupFewerSettings": {
+    "message": "設定を閉じる"
+  },
   "popupDisplayModeOverlay": {
     "message": "オーバーレイ"
   },
