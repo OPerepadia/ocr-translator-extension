@@ -151,6 +151,12 @@ test("translates every large image and controls them from one bar", async () => 
     await expect(cards.filter({ hasText: /DE HELLO/ })).toBeHidden();
     await page.keyboard.press("Shift");
     await expect(cards.filter({ hasText: /DE HELLO/ })).toBeVisible();
+    // A Shift+click leaves the view alone.
+    await page.keyboard.down("Shift");
+    await page.mouse.click(20, 1000);
+    await page.keyboard.up("Shift");
+    await page.waitForTimeout(100);
+    await expect(cards.filter({ hasText: /DE HELLO/ })).toBeVisible();
 
     // Selecting a region hides them, so its screenshot does not read them.
     const layer = page.locator(".ocr-translate-page-images");

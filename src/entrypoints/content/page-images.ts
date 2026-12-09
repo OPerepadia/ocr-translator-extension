@@ -210,6 +210,14 @@ export function startPageImages(options: PageImagesOptions): PageImages {
     );
     document.addEventListener("keydown", onKeyDown, { ...listen, capture: true });
     document.addEventListener("keyup", onKeyUp, { ...listen, capture: true });
+    // A Shift+click is not a lone Shift press.
+    document.addEventListener(
+      "pointerdown",
+      () => {
+        loneShiftDown = false;
+      },
+      { ...listen, capture: true },
+    );
     scan();
   }
 
