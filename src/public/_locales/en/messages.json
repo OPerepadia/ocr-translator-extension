@@ -13,6 +13,9 @@
   "commandTranslateScreenRegionLive": {
     "message": "Live translation"
   },
+  "commandTranslateAllImages": {
+    "message": "Translate all images"
+  },
   "contextTranslateScreenRegion": {
     "message": "Translate area or image…"
   },

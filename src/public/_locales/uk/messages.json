@@ -11,6 +11,9 @@
   "commandTranslateScreenRegionLive": {
     "message": "Переклад наживо"
   },
+  "commandTranslateAllImages": {
+    "message": "Перекласти всі зображення"
+  },
   "contextTranslateScreenRegion": {
     "message": "Перекласти ділянку/зображення…"
   },

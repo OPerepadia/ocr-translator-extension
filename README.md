@@ -54,7 +54,7 @@ Keyboard shortcuts:
 - Chrome: `Ctrl+Shift+F` by default.
 - Firefox: no default, because Firefox 159+ reserves it for the add-ons manager.
 
-You can set or change a shortcut in the extension settings.
+You can set or change shortcuts in the extension settings.
 
 To move or resize the area before recognition starts, enable **Adjust selection before recognition** in settings.
 

@@ -45,6 +45,7 @@ import { languageName } from "@/entrypoints/content/language-picker";
 import { replaceSelectWithOptionPicker } from "@/entrypoints/content/option-picker";
 import {
   getStartLiveSelectionShortcut,
+  getStartPageImagesShortcut,
   getStartSelectionShortcut,
 } from "@/shared/shortcut";
 import "./style.css";
@@ -180,6 +181,7 @@ async function showShortcutHint(elements: PopupElements): Promise<void> {
   const hints = [
     [elements.shortcutKey, getStartSelectionShortcut],
     [elements.liveShortcutKey, getStartLiveSelectionShortcut],
+    [elements.imagesShortcutKey, getStartPageImagesShortcut],
   ] as const;
   await Promise.all(
     hints.map(async ([key, getShortcut]) => {
@@ -426,6 +428,7 @@ interface PopupElements {
   message: HTMLParagraphElement;
   shortcutKey: HTMLElement;
   liveShortcutKey: HTMLElement;
+  imagesShortcutKey: HTMLElement;
 }
 
 function getPopupElements(): PopupElements {
@@ -451,6 +454,7 @@ function getPopupElements(): PopupElements {
     message: requiredElement("message", HTMLParagraphElement),
     shortcutKey: requiredElement("shortcut-key", HTMLElement),
     liveShortcutKey: requiredElement("live-shortcut-key", HTMLElement),
+    imagesShortcutKey: requiredElement("images-shortcut-key", HTMLElement),
   };
 }
 

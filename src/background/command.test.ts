@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   START_LIVE_SELECTION_COMMAND,
+  START_PAGE_IMAGES_COMMAND,
   START_SELECTION_COMMAND,
 } from "../shared/commands";
 import { startKeyboardCommand, type CommandApi } from "./command";
@@ -70,6 +71,35 @@ describe("keyboard command", () => {
       expect(sendMessage).toHaveBeenCalledWith(
         7,
         { type: "START_LIVE_SELECTION" },
+        { frameId: 0 },
+      );
+    });
+  });
+
+  it("translates all images in the top frame of the active tab", async () => {
+    let onCommand: ((command: string) => void) | undefined;
+    const sendMessage = vi.fn(async () => undefined);
+    const api = {
+      commands: {
+        onCommand: {
+          addListener: (listener: (command: string) => void) => {
+            onCommand = listener;
+          },
+        },
+      },
+      tabs: {
+        query: vi.fn(async () => [{ id: 7 }]),
+        sendMessage,
+      },
+    } as unknown as CommandApi;
+
+    startKeyboardCommand(api);
+    onCommand?.(START_PAGE_IMAGES_COMMAND);
+
+    await vi.waitFor(() => {
+      expect(sendMessage).toHaveBeenCalledWith(
+        7,
+        { type: "START_PAGE_IMAGES" },
         { frameId: 0 },
       );
     });

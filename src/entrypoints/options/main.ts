@@ -42,6 +42,7 @@ import {
 import type { Settings } from "@/shared/types";
 import {
   getStartLiveSelectionShortcut,
+  getStartPageImagesShortcut,
   getStartSelectionShortcut,
   openShortcutSettings,
 } from "@/shared/shortcut";
@@ -240,12 +241,14 @@ async function initOptions(): Promise<void> {
   };
   const syncShortcuts = async (): Promise<void> => {
     try {
-      const [selection, live] = await Promise.all([
+      const [selection, live, images] = await Promise.all([
         getStartSelectionShortcut(),
         getStartLiveSelectionShortcut(),
+        getStartPageImagesShortcut(),
       ]);
       showShortcut(elements.shortcutKey, selection);
       showShortcut(elements.liveShortcutKey, live);
+      showShortcut(elements.imagesShortcutKey, images);
       elements.shortcuts.hidden = false;
     } catch {
       elements.shortcuts.hidden = true;
@@ -828,6 +831,7 @@ function getOptionsElements(): {
   shortcutKey: HTMLElement;
   shortcutEditButton: HTMLButtonElement;
   liveShortcutKey: HTMLElement;
+  imagesShortcutKey: HTMLElement;
   deeplSettings: HTMLFieldSetElement;
   deeplApiKeyInput: HTMLInputElement;
   deeplPlanSelect: HTMLSelectElement;
@@ -891,6 +895,9 @@ function getOptionsElements(): {
   const liveShortcutKey = app.querySelector<HTMLElement>(
     ".live-shortcut .shortcut-key",
   );
+  const imagesShortcutKey = app.querySelector<HTMLElement>(
+    ".images-shortcut .shortcut-key",
+  );
   const deeplSettings = app.querySelector<HTMLFieldSetElement>(".deepl-settings");
   const deeplApiKeyInput = app.querySelector<HTMLInputElement>(
     "input[name='deeplApiKey']",
@@ -951,6 +958,7 @@ function getOptionsElements(): {
     !shortcutKey ||
     !shortcutEditButton ||
     !liveShortcutKey ||
+    !imagesShortcutKey ||
     !deeplSettings ||
     !deeplApiKeyInput ||
     !deeplPlanSelect ||
@@ -992,6 +1000,7 @@ function getOptionsElements(): {
     shortcutKey,
     shortcutEditButton,
     liveShortcutKey,
+    imagesShortcutKey,
     deeplSettings,
     deeplApiKeyInput,
     deeplPlanSelect,

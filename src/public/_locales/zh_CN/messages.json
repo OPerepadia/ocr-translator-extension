@@ -11,6 +11,9 @@
   "commandTranslateScreenRegionLive": {
     "message": "实时翻译"
   },
+  "commandTranslateAllImages": {
+    "message": "翻译所有图片"
+  },
   "contextTranslateScreenRegion": {
     "message": "翻译区域或图片…"
   },

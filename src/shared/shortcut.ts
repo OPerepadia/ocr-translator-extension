@@ -1,6 +1,7 @@
 import { browser } from "wxt/browser";
 import {
   START_LIVE_SELECTION_COMMAND,
+  START_PAGE_IMAGES_COMMAND,
   START_SELECTION_COMMAND,
 } from "./commands";
 
@@ -10,6 +11,10 @@ export function getStartSelectionShortcut(): Promise<string | undefined> {
 
 export function getStartLiveSelectionShortcut(): Promise<string | undefined> {
   return getCommandShortcut(START_LIVE_SELECTION_COMMAND);
+}
+
+export function getStartPageImagesShortcut(): Promise<string | undefined> {
+  return getCommandShortcut(START_PAGE_IMAGES_COMMAND);
 }
 
 async function getCommandShortcut(
