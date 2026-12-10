@@ -46,10 +46,6 @@ import {
 } from "@/entrypoints/content/icons";
 import { languageName } from "@/entrypoints/content/language-picker";
 import { fillChoicesFromSelect, initChoiceGroups, part } from "./choice-group";
-import {
-  getStartLiveSelectionShortcut,
-  getStartSelectionShortcut,
-} from "@/shared/shortcut";
 import "./style.css";
 
 const SETTINGS_ROW_ICONS: Record<string, string> = {
@@ -81,7 +77,6 @@ async function initPopup(): Promise<void> {
   elements.openSettings.addEventListener("click", () => {
     void openSettings(elements);
   });
-  void showShortcutHint(elements);
   void initMoreSettings(choiceGroups.closeAll);
 
   try {
@@ -212,26 +207,6 @@ async function initMoreSettings(closeChoices: () => void): Promise<void> {
     show(open);
     void setPopupMoreSettingsOpen(open).catch(() => {});
   });
-}
-
-async function showShortcutHint(elements: PopupElements): Promise<void> {
-  const hints = [
-    [elements.shortcutKey, getStartSelectionShortcut],
-    [elements.liveShortcutKey, getStartLiveSelectionShortcut],
-  ] as const;
-  await Promise.all(
-    hints.map(async ([key, getShortcut]) => {
-      try {
-        const shortcut = await getShortcut();
-        if (shortcut) {
-          key.textContent = shortcut;
-          key.hidden = false;
-        }
-      } catch {
-        key.hidden = true;
-      }
-    }),
-  );
 }
 
 function fillLanguageSelect(
@@ -508,8 +483,6 @@ interface PopupElements {
   selectArea: HTMLButtonElement;
   liveTranslate: HTMLButtonElement;
   message: HTMLParagraphElement;
-  shortcutKey: HTMLElement;
-  liveShortcutKey: HTMLElement;
 }
 
 function getPopupElements(): PopupElements {
@@ -533,8 +506,6 @@ function getPopupElements(): PopupElements {
     selectArea: requiredElement("select-area", HTMLButtonElement),
     liveTranslate: requiredElement("live-translate", HTMLButtonElement),
     message: requiredElement("message", HTMLParagraphElement),
-    shortcutKey: requiredElement("shortcut-key", HTMLElement),
-    liveShortcutKey: requiredElement("live-shortcut-key", HTMLElement),
   };
 }
 
