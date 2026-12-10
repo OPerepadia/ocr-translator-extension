@@ -2513,17 +2513,26 @@
   gap: 2px;
 }
 
-/* Just a spinner in a small circle; it lets clicks through to the page. */
+/* Just a spinner in a small see-through dark circle, like a video player, so it
+   sits quietly on any image. Same in both themes. Lets clicks through. */
 .ocr-translate-page-image-status.is-loading {
-  padding: 5px;
+  padding: 3px;
+  border: 0;
   border-radius: 50%;
+  background: rgba(15, 23, 42, 0.55);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.16),
+    0 1px 3px rgba(15, 23, 42, 0.3);
   pointer-events: none;
 }
 
 .ocr-translate-page-image-status .ocr-translate-overlay-spinner {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-width: 2px;
+  border-color: rgba(255, 255, 255, 0.28);
+  border-top-color: #ffffff;
+  animation-duration: 1.1s;
 }
 
 @media (prefers-reduced-motion: reduce) {
