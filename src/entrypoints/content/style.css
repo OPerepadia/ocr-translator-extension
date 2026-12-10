@@ -110,6 +110,8 @@
   --ocr-control-h: 30px;
   --ocr-popover-control-size: 24px;
   --ocr-surface-pad: 5px;
+  /* How far the mode toggle sits clear of the language pickers. */
+  --ocr-toggle-lead: 4px;
   --ocr-radius-surface: 10px;
   --ocr-radius-control: 6px;
   --ocr-radius-box: 4px;
@@ -1885,7 +1887,7 @@
 
 .ocr-translate-overlay-mode-button-wrap {
   display: inline-flex;
-  margin-inline-start: 10px;
+  margin-inline-start: var(--ocr-toggle-lead);
 }
 
 .ocr-translate-overlay-direction {
@@ -1959,9 +1961,11 @@
   cursor: default;
 }
 
+/* The glyph fills its 24-unit box, so it is drawn smaller than the stroked
+   icons beside it to keep the same inset inside the square. */
 .ocr-translate-overlay-mode-button svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 
 .ocr-translate-overlay-mode-button[aria-pressed="true"],
@@ -2465,6 +2469,11 @@
   right: 16px;
   bottom: 16px;
   max-width: calc(100vw - 32px);
+}
+
+/* Same lead-in as the single-image toolbar's mode-button wrap. */
+.ocr-translate-page-bar .ocr-translate-overlay-mode-button {
+  margin-inline-start: var(--ocr-toggle-lead);
 }
 
 .ocr-translate-page-bar-status {
