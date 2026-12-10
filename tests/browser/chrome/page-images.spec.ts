@@ -93,7 +93,8 @@ test("translates every large image and controls them from one bar", async () => 
         body: images[new URL(route.request().url()).pathname.slice(1)],
       }),
     );
-    // The third image starts two screens down; the icon is under 250 px.
+    // The third image starts two screens down; the icon is under 250 px. The
+    // blurred copy is a backdrop, as galleries put behind the sharp picture.
     await context.route(PAGE_URL, (route) =>
       route.fulfill({
         contentType: "text/html",
@@ -106,6 +107,8 @@ test("translates every large image and controls them from one bar", async () => 
             style="position:absolute; left:40px; top:320px; width:400px; height:260px">
           <img id="icon" src="${IMAGE_URL}first.png"
             style="position:absolute; left:500px; top:320px; width:200px; height:200px">
+          <img id="blurred" src="${IMAGE_URL}second.png"
+            style="position:absolute; left:760px; top:320px; width:400px; height:260px; filter:blur(8px)">
           <img id="third" src="${IMAGE_URL}third.png"
             style="position:absolute; left:40px; top:2200px; width:400px; height:260px">
         </body>`,
@@ -114,6 +117,7 @@ test("translates every large image and controls them from one bar", async () => 
 
     await page.goto(PAGE_URL);
     await expect(page.locator("#third")).toHaveJSProperty("naturalWidth", 600);
+    await expect(page.locator("#blurred")).toHaveJSProperty("naturalWidth", 600);
     // Let the content script finish starting.
     await page.waitForTimeout(500);
     await worker.evaluate(async (url) => {

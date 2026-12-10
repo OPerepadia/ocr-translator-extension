@@ -1069,13 +1069,15 @@ function pictureUrl(image: HTMLImageElement): string {
 // Large by what the element shows of its picture. Its ancestors may hide it
 // for now, such as in a row of images that scrolls sideways; it is still read.
 // A small picture stretched over a large box is usually a lazy-loading
-// placeholder, so the picture itself must be large too.
+// placeholder, so the picture itself must be large too. Blurred pictures are
+// backdrops, such as a gallery's blurred copy behind the sharp one.
 function isLargePicture(image: HTMLImageElement): boolean {
   if (
     !image.complete ||
     image.naturalWidth < MIN_PICTURE_SIZE ||
     image.naturalHeight < MIN_PICTURE_SIZE ||
-    !pictureUrl(image)
+    !pictureUrl(image) ||
+    isBlurred(image)
   ) {
     return false;
   }
@@ -1087,6 +1089,12 @@ function isLargePicture(image: HTMLImageElement): boolean {
     rect.width >= MIN_PICTURE_SIZE &&
     rect.height >= MIN_PICTURE_SIZE
   );
+}
+
+// A CSS blur on the image itself. blur(0px) leaves it sharp.
+function isBlurred(image: HTMLImageElement): boolean {
+  const radius = /blur\(\s*([\d.]+)/.exec(getComputedStyle(image).filter)?.[1];
+  return radius !== undefined && parseFloat(radius) > 0;
 }
 
 function viewSize(): { width: number; height: number } {

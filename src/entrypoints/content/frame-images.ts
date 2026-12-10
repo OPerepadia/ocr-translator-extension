@@ -1,5 +1,6 @@
 import type { Rect } from "@/shared/types";
 import { findImageAtPoint } from "./image-picker";
+import { visibleImageRect } from "./image-rect";
 
 // Region selection covers the page from the top frame, so pages in iframes
 // never see the pointer. To find an image in one, the top frame posts the
@@ -121,9 +122,10 @@ export function answerFrameImageProbe(
     return;
   }
 
+  // The part of the picture on show, without object-fit bars.
   const rect = intersect(
     view.clip,
-    toTopViewport(view, target.getBoundingClientRect()),
+    toTopViewport(view, visibleImageRect(target) ?? target.getBoundingClientRect()),
   );
   answer({ probeId, image: { rect, point } });
 }

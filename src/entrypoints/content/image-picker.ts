@@ -1,3 +1,5 @@
+import { renderedImageRect } from "./image-rect";
+
 // Elements that paint content over whatever is under them.
 const REPLACED_ELEMENTS = new Set([
   "canvas",
@@ -17,7 +19,7 @@ const MIN_IMAGE_SIZE = 30;
 // skips clipped, hidden, and inert images; this also skips images behind a
 // backdrop or panel, such as the page under a lightbox. Images with
 // pointer-events: none are skipped too: bounds alone can't tell whether they
-// are visible.
+// are visible. A point in an image's object-fit bars is on no image.
 export function findImageAtPoint(
   x: number,
   y: number,
@@ -31,10 +33,24 @@ export function findImageAtPoint(
         (element instanceof HTMLImageElement && isSelectableImage(element))) &&
       !isCovered(element, stack.slice(0, index))
     ) {
-      return element;
+      return element instanceof HTMLImageElement && !showsPictureAt(element, x, y)
+        ? undefined
+        : element;
     }
   }
   return undefined;
+}
+
+// Whether the picture itself, not an empty bar beside it, is at the point.
+function showsPictureAt(image: HTMLImageElement, x: number, y: number): boolean {
+  const rect = renderedImageRect(image);
+  return (
+    !rect ||
+    (x >= rect.x - 1 &&
+      x <= rect.x + rect.width + 1 &&
+      y >= rect.y - 1 &&
+      y <= rect.y + rect.height + 1)
+  );
 }
 
 // Hit testing reports a shadow tree as its host. Open shadow trees are
