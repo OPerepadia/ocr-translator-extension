@@ -49,6 +49,24 @@ describe("nextImageIndex", () => {
     expect(nextImageIndex(images, view)).toBe(1);
   });
 
+  it("picks the image the view shows most before a sliver above it", () => {
+    const images = [
+      { rect: at(0, -180), priority: 0, order: 1 },
+      { rect: at(0, 300), priority: 0, order: 2 },
+      { rect: at(0, 700), priority: 0, order: 3 },
+    ];
+    expect(nextImageIndex(images, view)).toBe(1);
+  });
+
+  it("counts an image that fills the view as fully shown", () => {
+    const images = [
+      { rect: at(0, 0), priority: 0, order: 1 },
+      { rect: { x: 0, y: -500, width: 600, height: 3000 }, priority: 0, order: 2 },
+    ];
+    // Both are fully shown, so the one found first wins.
+    expect(nextImageIndex(images, view)).toBe(0);
+  });
+
   it("returns -1 without images", () => {
     expect(nextImageIndex([], view)).toBe(-1);
   });

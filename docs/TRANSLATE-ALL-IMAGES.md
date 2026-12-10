@@ -16,7 +16,7 @@ Each page asks the background once whether its tab is on. The background does no
 ## Order and limits
 
 - One image is read at a time, since the OCR worker runs one model at a time anyway.
-- An image the user asked about goes first (a retry, or text corrected in a card), then the one nearest the view.
+- An image the user asked about goes first (a retry, or text corrected in a card), then the one nearest the view. Among several images on screen, the one that shows the largest part of itself goes first.
 - Only the images on screen and the 20 nearest ones off screen are read. The rest wait for a scroll, so a long page does not use requests for images nobody looks at. A new language or provider follows the same rule.
 - Cards are drawn only for images within one screen of the view, to keep scrolling smooth.
 - When the page shows only part of an image (`object-fit: cover`, or a box that hides its overflow, such as a row that scrolls sideways), the whole image is read, but its cards are clipped to the part on show. The single-image overlay does the same.
