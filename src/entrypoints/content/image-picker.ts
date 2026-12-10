@@ -1,3 +1,4 @@
+import type { Rect } from "@/shared/types";
 import { renderedImageRect } from "./image-rect";
 
 // Elements that paint content over whatever is under them.
@@ -51,6 +52,42 @@ function showsPictureAt(image: HTMLImageElement, x: number, y: number): boolean 
       y >= rect.y - 1 &&
       y <= rect.y + rect.height + 1)
   );
+}
+
+// Points this far in from the edges of an image are tested for cover.
+const COVER_INSET = 8;
+
+// Whether the page paints over all of `visible`, the part of an image's
+// picture on show, such as a reader or lightbox opened over it. A few points
+// are tested, so a sticky header over part of it does not count. Undefined
+// when none of it is in the viewport, where hit testing can't tell.
+export function isImageCovered(
+  image: HTMLImageElement,
+  visible: Rect,
+  ignore?: Element,
+): boolean | undefined {
+  const left = Math.max(visible.x, 0);
+  const top = Math.max(visible.y, 0);
+  const right = Math.min(visible.x + visible.width, window.innerWidth);
+  const bottom = Math.min(visible.y + visible.height, window.innerHeight);
+  if (right - left < 1 || bottom - top < 1) {
+    return undefined;
+  }
+  const insetX = Math.min(COVER_INSET, (right - left) / 4);
+  const insetY = Math.min(COVER_INSET, (bottom - top) / 4);
+  const points = [
+    [(left + right) / 2, (top + bottom) / 2],
+    [left + insetX, top + insetY],
+    [right - insetX, top + insetY],
+    [left + insetX, bottom - insetY],
+    [right - insetX, bottom - insetY],
+  ];
+  return points.every(([x, y]) => {
+    const stack = elementsAtPoint(document, x!, y!, ignore);
+    const index = stack.indexOf(image);
+    // Not hit at all, such as with pointer-events: none: nothing to go by.
+    return index >= 0 && isCovered(image, stack.slice(0, index));
+  });
 }
 
 // Hit testing reports a shadow tree as its host. Open shadow trees are

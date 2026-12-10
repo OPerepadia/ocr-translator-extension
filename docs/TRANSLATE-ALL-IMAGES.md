@@ -9,6 +9,7 @@ Each page asks the background once whether its tab is on. The background does no
 - `<img>` elements in the top frame, shown at least 250 × 250 px. Smaller ones are icons and thumbnails.
 - The picture itself must be at least 250 × 250 px too. Lazy-loading pages often stretch a tiny placeholder over the box; it is skipped, and the image is read once the real picture loads.
 - Blurred images (a CSS `blur()` on the image) are skipped. Galleries often put a blurred copy behind the sharp picture.
+- An image the page paints over, such as the page under a reader or lightbox, waits until it is uncovered, and is left out of the count. Cards of an image that gets covered are hidden until it is uncovered. Only images on screen can be checked; the rest count as uncovered.
 - New images, and images that switch to another picture, are picked up while the session is open.
 - Images in iframes, `<canvas>` and CSS backgrounds are not read.
 

@@ -455,6 +455,73 @@ test("shows cards only on the part of an image the page shows", async () => {
   }
 });
 
+test("leaves images under a reader alone until it closes", async () => {
+  const { context, worker } = await launch();
+
+  try {
+    const page = await context.newPage();
+    const images: Record<string, Buffer> = {
+      "first.png": await drawText(page, ["HELLO"]),
+      "second.png": await drawText(page, ["SAMPLE"]),
+    };
+    await context.route(`${IMAGE_URL}*`, (route) =>
+      route.fulfill({
+        contentType: "image/png",
+        body: images[new URL(route.request().url()).pathname.slice(1)],
+      }),
+    );
+    // A reader fills the window over the page, which keeps its own image.
+    await context.route(PAGE_URL, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><body style="margin:0; background:#fff">
+          <img id="behind" src="${IMAGE_URL}first.png"
+            style="position:absolute; left:40px; top:40px; width:400px; height:260px">
+          <div id="reader" style="position:fixed; inset:0; background:#f5f5f5">
+            <img src="${IMAGE_URL}second.png"
+              style="position:absolute; left:500px; top:40px; width:400px; height:260px">
+          </div>
+        </body>`,
+      }),
+    );
+    await page.goto(PAGE_URL);
+    await page.waitForFunction(() =>
+      [...document.images].every((image) => image.complete && image.naturalWidth > 0));
+    // Let the content script finish starting.
+    await page.waitForTimeout(500);
+    await worker.evaluate(async (url) => {
+      const [tab] = await chrome.tabs.query({ url });
+      await chrome.tabs.sendMessage(tab!.id!, { type: "START_PAGE_IMAGES" }, { frameId: 0 });
+    }, PAGE_URL);
+
+    // Only the reader's image is read and counted.
+    const bar = page.locator(".ocr-translate-page-bar");
+    await expect(bar).toContainText("Images translated: 1 of 1", { timeout: 60_000 });
+    const cards = page.locator(".ocr-translate-overlay-translation-box");
+    const hello = cards.filter({ hasText: /DE HELLO/ });
+    const sample = cards.filter({ hasText: /DE SAMPLE/ });
+    await expect(sample).toBeVisible();
+    await expect(hello).toHaveCount(0);
+
+    // Closing the reader uncovers the page image, which is read then.
+    await page.evaluate(() => {
+      document.getElementById("reader")!.style.display = "none";
+    });
+    await expect(bar).toContainText("Images translated: 2 of 2", { timeout: 60_000 });
+    await expect(hello).toBeVisible();
+    await expect(sample).toBeHidden();
+
+    // Opened again, the reader hides the page image's cards.
+    await page.evaluate(() => {
+      document.getElementById("reader")!.style.display = "";
+    });
+    await expect(hello).toBeHidden();
+    await expect(sample).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
 test("keeps translating images on other pages of the site in the same tab", async () => {
   const { context, worker } = await launch();
 

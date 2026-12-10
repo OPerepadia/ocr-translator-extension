@@ -50,6 +50,7 @@ import {
   renderedImageRect,
   type ImageClipper,
 } from "./image-rect";
+import { isImageCovered } from "./image-picker";
 import { imageRequestUrl } from "./image-source";
 import { languageName } from "./language-picker";
 import {
@@ -113,6 +114,9 @@ interface Job {
   /** The elements that cut off part of the image. Found again after the page
    * changes. */
   clippers?: ImageClipper[];
+  /** The page paints over the image, such as a reader opened over it.
+   * Unknown while the image is off screen. */
+  covered?: boolean;
   /** The overlay must be drawn again. */
   stale: boolean;
   /** Counts draws, so a slow one can tell it was replaced. */
@@ -168,8 +172,19 @@ export function startPageImages(options: PageImagesOptions): PageImages {
 
   // Images can grow, shrink or move without the page scrolling.
   const resizeObserver = new ResizeObserver(() => schedule());
-  const mutationObserver = new MutationObserver(() => {
-    scheduleScan();
+  // Class and style changes can also open a reader or lightbox over images,
+  // so they move nothing but are checked again.
+  const mutationObserver = new MutationObserver((records) => {
+    if (
+      records.some(
+        (record) =>
+          record.type === "childList" ||
+          record.attributeName === "src" ||
+          record.attributeName === "srcset",
+      )
+    ) {
+      scheduleScan();
+    }
     schedule();
   });
 
@@ -190,7 +205,7 @@ export function startPageImages(options: PageImagesOptions): PageImages {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["src", "srcset"],
+      attributeFilter: ["src", "srcset", "class", "style", "hidden", "open"],
     });
     // Lazy images report in when they load; the event does not bubble.
     document.addEventListener("load", scheduleScan, { ...listen, capture: true });
@@ -387,7 +402,10 @@ export function startPageImages(options: PageImagesOptions): PageImages {
     const view = viewSize();
     const shown = [...jobs.values()].flatMap((job) => {
       const rect = renderedImageRect(job.image);
-      return rect ? [{ job, rect, priority: job.priority, order: job.id }] : [];
+      // An image under a reader or lightbox waits until it is uncovered.
+      return rect && !(job.task && checkCovered(job, rect))
+        ? [{ job, rect, priority: job.priority, order: job.id }]
+        : [];
     });
     const reach = imagesInReach(shown, view, READ_AHEAD_IMAGES);
     const waiting = shown.filter(({ job }, index) => job.task && reach.has(index));
@@ -584,7 +602,7 @@ export function startPageImages(options: PageImagesOptions): PageImages {
       return;
     }
     const layer = ensureLayer(job);
-    layer.hidden = false;
+    layer.hidden = job.covered === true;
     job.region ??= createOverlayRegion({
       speechOwner: `page-image-${job.id}`,
       popoverId: `ocr-translate-page-image-popover-${job.id}`,
@@ -736,10 +754,11 @@ export function startPageImages(options: PageImagesOptions): PageImages {
       .filter((job) => job.layer || job.stale)
       .map((job) => {
         const rect = renderedImageRect(job.image);
-        return { job, rect, visible: rect && visibleRect(job, rect) };
+        const visible = rect && visibleRect(job, rect);
+        return { job, rect, visible, covered: rect && checkCovered(job, rect, visible) };
       });
 
-    for (const { job, rect, visible } of measured) {
+    for (const { job, rect, visible, covered } of measured) {
       // An image the page hides completely, such as one scrolled out of a row
       // of images, shows nothing.
       const near =
@@ -748,10 +767,11 @@ export function startPageImages(options: PageImagesOptions): PageImages {
         visible.y < view.height + margin &&
         visible.x + visible.width > 0 &&
         visible.x < view.width;
+      // Cards over an image under a reader or lightbox would show through it.
       if (job.layer) {
-        job.layer.hidden = !near;
+        job.layer.hidden = !near || covered === true;
       }
-      if (!rect || !visible || !near) {
+      if (!rect || !visible || !near || covered) {
         continue;
       }
       const pageRect = toPageRect(rect);
@@ -798,6 +818,23 @@ export function startPageImages(options: PageImagesOptions): PageImages {
       Math.min(EDGE, rect.y + rect.height - height - EDGE),
       rect.y + rect.height - height - EDGE,
     )}px`;
+  }
+
+  // Whether the page paints over the image. Off screen this can't be told,
+  // so the image is treated as uncovered.
+  function checkCovered(
+    job: Job,
+    rect: Rect,
+    visible = visibleRect(job, rect),
+  ): boolean {
+    job.covered = visible && isImageCovered(job.image, visible, uiHost());
+    return job.covered === true;
+  }
+
+  // The extension's own UI, which hit testing skips.
+  function uiHost(): Element | undefined {
+    const uiRoot = options.uiRoot.getRootNode();
+    return uiRoot instanceof ShadowRoot ? uiRoot.host : undefined;
   }
 
   // The part of the image's picture the page shows, in viewport coordinates.
@@ -977,7 +1014,8 @@ export function startPageImages(options: PageImagesOptions): PageImages {
     };
 
     const render = (): void => {
-      const shown = [...jobs.values()];
+      // Images under a reader or lightbox are left out until they are read.
+      const shown = [...jobs.values()].filter((job) => !(job.task && job.covered));
       const busy = shown.some((job) => job.task || job.running);
       const finished = shown.filter(
         (job) => !job.task && !job.running && (job.result || job.error),
