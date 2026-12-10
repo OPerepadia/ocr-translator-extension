@@ -410,6 +410,36 @@ label.settings-row:has(.switch) {
   background: var(--card-bg);
   color: var(--text);
   cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+/* When on: a blue tint, border and soft glow, so it's clear images are being translated. */
+.popup-toggle:has(.switch:checked) {
+  border-color: color-mix(in srgb, var(--primary-bg) 55%, transparent);
+  background: color-mix(in srgb, var(--primary-bg) 9%, var(--card-bg));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-bg) 14%, transparent);
+  animation: popup-toggle-glow 2.4s ease-in-out infinite;
+}
+
+.popup-toggle:has(.switch:checked) .popup-toggle-title {
+  color: var(--accent-text);
+}
+
+@keyframes popup-toggle-glow {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary-bg) 6%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup-toggle,
+  .popup-toggle:has(.switch:checked) {
+    transition: none;
+    animation: none;
+  }
 }
 
 .popup-toggle-text {
@@ -476,6 +506,12 @@ label.settings-row:has(.switch) {
 
 .switch:disabled {
   opacity: 0.6;
+  cursor: default;
+}
+
+/* The whole row, not just the switch, stops looking clickable. */
+.popup-toggle:has(.switch:disabled),
+label.settings-row:has(.switch:disabled) {
   cursor: default;
 }
 
