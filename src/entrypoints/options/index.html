@@ -215,16 +215,6 @@
                   />
                   <span class="llm-url-error" aria-live="polite" hidden></span>
                 </label>
-                <label class="llm-checkbox">
-                  <input type="checkbox" name="llmRemoveOriginHeader" />
-                  <span class="settings-control-text">
-                    <span data-i18n="optionsRemoveOriginHeader"></span>
-                    <span
-                      class="field-hint"
-                      data-i18n="optionsRemoveOriginHeaderHint"
-                    ></span>
-                  </span>
-                </label>
                 <div class="field llm-api-key-field">
                   <label for="llm-api-key" data-i18n="optionsApiKey"></label>
                   <span class="llm-api-key-row">
@@ -300,34 +290,42 @@
                     <span data-i18n="optionsFetchModels"></span>
                   </button>
                 </div>
-                <div class="llm-timeout-row">
-                  <label class="field llm-timeout">
-                    <span data-i18n="optionsRequestTimeout"></span>
-                    <span class="llm-timeout-input">
-                      <input
-                        name="llmTimeout"
-                        type="number"
-                        min="1"
-                        step="1"
-                        placeholder="60"
-                      />
-                      <span
-                        class="llm-timeout-unit"
-                        data-i18n="optionsSeconds"
-                      ></span>
-                    </span>
-                  </label>
-                  <label class="llm-checkbox">
-                    <input type="checkbox" name="llmDisableThinking" />
-                    <span class="settings-control-text">
-                      <span data-i18n="optionsDisableModelThinking"></span>
-                      <span
-                        class="field-hint"
-                        data-i18n="optionsDisableModelThinkingHint"
-                      ></span>
-                    </span>
-                  </label>
-                </div>
+                <label class="field llm-timeout">
+                  <span data-i18n="optionsRequestTimeout"></span>
+                  <span class="llm-timeout-input">
+                    <input
+                      name="llmTimeout"
+                      type="number"
+                      min="1"
+                      step="1"
+                      placeholder="60"
+                    />
+                    <span
+                      class="llm-timeout-unit"
+                      data-i18n="optionsSeconds"
+                    ></span>
+                  </span>
+                </label>
+                <label class="llm-checkbox">
+                  <input type="checkbox" name="llmDisableThinking" />
+                  <span class="settings-control-text">
+                    <span data-i18n="optionsDisableModelThinking"></span>
+                    <span
+                      class="field-hint"
+                      data-i18n="optionsDisableModelThinkingHint"
+                    ></span>
+                  </span>
+                </label>
+                <label class="llm-checkbox">
+                  <input type="checkbox" name="llmRemoveOriginHeader" />
+                  <span class="settings-control-text">
+                    <span data-i18n="optionsRemoveOriginHeader"></span>
+                    <span
+                      class="field-hint"
+                      data-i18n="optionsRemoveOriginHeaderHint"
+                    ></span>
+                  </span>
+                </label>
                 <div class="llm-actions">
                   <button type="button" class="btn llm-test-connection">
                     <span data-i18n="optionsTestConnection"></span>

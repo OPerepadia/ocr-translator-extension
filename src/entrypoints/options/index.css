@@ -679,13 +679,6 @@ select:focus-visible {
   content: "✓ ";
 }
 
-.llm-timeout-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
-}
-
 .llm-actions {
   display: flex;
   flex-wrap: wrap;
@@ -919,10 +912,6 @@ select:focus-visible {
 }
 
 @media (width < 640px) {
-  .llm-timeout-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   main {
     padding: 24px 16px 40px;
   }
