@@ -37,6 +37,7 @@ Each page asks the background once whether its tab is on. The background does no
 
 ## Other features
 
+- The tab's toolbar icon shows **ON** while the page translates its images, so it is easy to see that the extension is still working once the popup is closed. The page tells the background when it starts and stops. Browsers clear the mark on every navigation, even a hash change, so [`badge.ts`](../src/background/badge.ts) asks the page again each time it finishes loading.
 - The translations are hidden while a region is selected, so its screenshot does not read them.
 - The image hover button is off while the bar is open.
 - Starting live translation turns the switch off, since live translation reads the screen.

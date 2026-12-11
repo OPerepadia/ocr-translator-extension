@@ -1248,6 +1248,7 @@ describe("background router", () => {
         signature: { cell: 1, columns: 1, rows: 1, luma: new Uint8Array([10]) },
         toBlob: async () => new Blob(["frame"]),
       }));
+      const setToolbarMark = vi.fn(async () => {});
       startRouter({
         settingsRepository: {
           get: async () => ({
@@ -1255,6 +1256,7 @@ describe("background router", () => {
             translation: { providerId: "test", targetLang: "uk" },
           }),
         },
+        setToolbarMark,
         captureLiveFrame,
         createOcrProvider: () => ({ id: "test", recognize }),
         createTranslationProvider: () => ({
@@ -1267,7 +1269,12 @@ describe("background router", () => {
         detectLanguage: async () => undefined,
         ...overrides,
       } as unknown as RouterDependencies);
-      return { send: (message: unknown, sender: unknown) => invoke(listener, message, sender), recognize, captureLiveFrame };
+      return {
+        send: (message: unknown, sender: unknown) => invoke(listener, message, sender),
+        recognize,
+        captureLiveFrame,
+        setToolbarMark,
+      };
     }
 
     const frameRequest = {
@@ -1344,6 +1351,16 @@ describe("background router", () => {
       });
 
       expect(recognize).toHaveBeenCalledTimes(2);
+    });
+
+    it("sets the toolbar mark of the sender's tab", async () => {
+      const { send, setToolbarMark } = startLiveRouter();
+
+      await send({ type: "SET_TOOLBAR_MARK", on: true }, tab);
+      expect(setToolbarMark).toHaveBeenLastCalledWith(7, true);
+
+      await send({ type: "SET_TOOLBAR_MARK", on: false }, tab);
+      expect(setToolbarMark).toHaveBeenLastCalledWith(7, false);
     });
 
     it("aborts a read in progress when the content script cancels it", async () => {

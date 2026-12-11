@@ -12,6 +12,7 @@ import type {
   SpeakResponse,
   TranslationProvidersResponse,
 } from "../shared/messages";
+import type { SetToolbarMark } from "./badge";
 import type { ImageTabs } from "./image-tabs";
 import { encodeSnapshot } from "../shared/image";
 import { t } from "../shared/i18n";
@@ -73,6 +74,8 @@ export interface RouterDependencies {
   speakText(text: string, lang: LangCode): Promise<string[]>;
   /** Tabs that translate their images automatically. */
   imageTabs: ImageTabs;
+  /** Shows or clears the "ON" mark on a tab's toolbar icon. */
+  setToolbarMark: SetToolbarMark;
 }
 
 interface Origin {
@@ -182,6 +185,8 @@ export function startRouter(
         return cancellable(message.requestId, (signal) =>
           handleLiveTranslateRequest(dependencies, message, signal),
         );
+      case "SET_TOOLBAR_MARK":
+        return dependencies.setToolbarMark(tabId, message.on);
       case "LIVE_STOP":
         liveSessions.delete(message.sessionId);
         return undefined;

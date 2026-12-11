@@ -346,8 +346,10 @@ export default defineContentScript({
           onTurnOff: turnOffImages,
           onClose: () => {
             pageImages = undefined;
+            syncToolbarMark();
           },
         });
+        syncToolbarMark();
       });
     };
 
@@ -360,6 +362,9 @@ export default defineContentScript({
       switch (message?.type) {
         case "PING":
           sendResponse(true);
+          break;
+        case "GET_TOOLBAR_MARK":
+          sendResponse(isBusy());
           break;
         case "START_SELECTION":
           closePopup();
@@ -705,6 +710,7 @@ function startLive(rect: Rect, textScale: LiveTextScale): void {
       region.dispose();
     },
   };
+  syncToolbarMark();
   startNavigationWatch(closePageUi);
   // The selection overlay is torn down above, but a screenshot can lag a few
   // frames behind the page, and the first read would pick up its hint. Waiting
@@ -763,6 +769,18 @@ function stopLive(): void {
   stopWatching();
   panel.dispose();
   void sendRequest({ type: "LIVE_STOP", sessionId }).catch(() => {});
+  syncToolbarMark();
+}
+
+// Whether this page runs live translation or translates its images.
+function isBusy(): boolean {
+  return live !== undefined || pageImages !== undefined;
+}
+
+// The toolbar icon shows "ON" while the page is busy, so the user can tell it
+// is still working with the popup closed.
+function syncToolbarMark(): void {
+  void sendRequest({ type: "SET_TOOLBAR_MARK", on: isBusy() }).catch(() => {});
 }
 
 function startNewSelection(): void {

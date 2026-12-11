@@ -573,10 +573,36 @@ test("keeps translating images on other pages of the site in the same tab", asyn
     const cards = page.locator(".ocr-translate-overlay-translation-box");
     await page.goto("http://site.test/1");
     await page.waitForTimeout(500);
+
+    // The "ON" mark on the toolbar icon of the page's tab.
+    const tabId = await worker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ url: "http://site.test/*" });
+      return tab!.id!;
+    });
+    const mark = () =>
+      worker.evaluate((id) => chrome.action.getBadgeText({ tabId: id }), tabId);
+    expect(await mark()).toBe("");
     await setOn(true);
     await expect(cards.filter({ hasText: /DE HELLO/ })).toBeVisible({ timeout: 60_000 });
+    await expect.poll(mark).toBe("ON");
+
+    // The browser clears the mark on a hash change; the page still runs. Wait
+    // until the browser has it, or the mark is read before it is cleared.
+    await page.evaluate(() => (location.hash = "#part"));
+    await expect
+      .poll(() => worker.evaluate(async (id) => (await chrome.tabs.get(id)).url, tabId))
+      .toMatch(/#part$/);
+    await expect.poll(mark).toBe("ON");
 
     // The next page of the site starts by itself.
+    await page.goto("http://site.test/2");
+    await expect(cards.filter({ hasText: /DE SAMPLE/ })).toBeVisible({ timeout: 60_000 });
+    await expect.poll(mark).toBe("ON");
+
+    // A page with no content script has nothing running.
+    await page.goto("about:blank");
+    await page.waitForTimeout(500);
+    expect(await mark()).toBe("");
     await page.goto("http://site.test/2");
     await expect(cards.filter({ hasText: /DE SAMPLE/ })).toBeVisible({ timeout: 60_000 });
 
@@ -584,6 +610,7 @@ test("keeps translating images on other pages of the site in the same tab", asyn
     await page.goto("http://other.test/1");
     await page.waitForTimeout(1500);
     await expect(bar).toHaveCount(0);
+    expect(await mark()).toBe("");
     await page.goto("http://site.test/1");
     await page.waitForTimeout(1500);
     await expect(bar).toHaveCount(0);
@@ -591,8 +618,10 @@ test("keeps translating images on other pages of the site in the same tab", asyn
     // Closing the bar turns it off for the tab.
     await setOn(true);
     await expect(cards.filter({ hasText: /DE HELLO/ })).toBeVisible({ timeout: 60_000 });
+    await expect.poll(mark).toBe("ON");
     await bar.getByRole("button", { name: "Stop translation and close overlay" }).click();
     await expect(bar).toHaveCount(0);
+    await expect.poll(mark).toBe("");
     await page.reload();
     await page.waitForTimeout(1500);
     await expect(bar).toHaveCount(0);

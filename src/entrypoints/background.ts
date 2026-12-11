@@ -1,3 +1,4 @@
+import { startToolbarMark } from "@/background/badge";
 import {
   captureLiveFrame,
   captureVisibleArea,
@@ -40,6 +41,10 @@ export default defineBackground(() => {
   // the page wakes up is not missed.
   const settingsRepository = createSettingsRepository();
   const localeReady = startBackgroundLocalization();
+  const setToolbarMark = startToolbarMark({
+    tabs: browser.tabs,
+    action: browser.action,
+  });
 
   const imageTabs = createImageTabs({
     storage: browser.storage.session,
@@ -63,6 +68,7 @@ export default defineBackground(() => {
       detectLanguage,
       speakText,
       imageTabs,
+      setToolbarMark,
     },
     localeReady,
   );

@@ -2,6 +2,8 @@
 
 Live translation reads a screen area over and over and shows the translation of whatever text appears in it.
 
+While a session runs, the toolbar icon of its tab shows **ON** until the panel is closed (see [`badge.ts`](../src/background/badge.ts)).
+
 ```text
 every ~600 ms:
   take the area from the video's current frame, or from a tab screenshot
@@ -52,5 +54,6 @@ Paths below are relative to `src/`.
 | Region tracking | `entrypoints/content/live-region.ts` |
 | Panel and placement | `entrypoints/content/live-panel.ts`, `entrypoints/content/live-layout.ts` |
 | Session wiring | `entrypoints/content/index.ts` |
+| Toolbar mark | `background/badge.ts` |
 | Screenshot capture, OCR, translation | `background/live.ts` |
 | Frame comparison | `shared/frame-signature.ts` |

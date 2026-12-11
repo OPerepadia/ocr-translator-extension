@@ -155,6 +155,12 @@ export type BackgroundRequest =
       text: string;
       context: TranslationContextLine[];
     }
+  // Content (top frame) -> background: the page started or stopped live
+  // translation or translating its images. Shows or clears the toolbar mark.
+  | {
+      type: "SET_TOOLBAR_MARK";
+      on: boolean;
+    }
   // Content -> background: live translation ended; forget its last frame and
   // model.
   | {
@@ -223,6 +229,11 @@ export type ContentMessage =
   // Popup -> content: checks that the content script runs in the tab.
   | {
       type: "PING";
+    }
+  // Background -> content (top frame): whether the page runs live translation
+  // or translates its images. Resolves to a boolean.
+  | {
+      type: "GET_TOOLBAR_MARK";
     }
   // Popup or shortcut -> content (top frame): pick a screen region to
   // translate continuously.

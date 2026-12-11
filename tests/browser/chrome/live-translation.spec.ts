@@ -16,7 +16,7 @@ import en from "../../../src/public/_locales/en/messages.json" with { type: "jso
 
 declare const chrome: {
   tabs: {
-    query(query: { url: string }): Promise<Array<{ id: number }>>;
+    query(query: { url: string }): Promise<Array<{ id: number; url?: string }>>;
     sendMessage(
       tabId: number,
       message: unknown,
@@ -29,6 +29,7 @@ declare const chrome: {
     onMessage: { addListener(listener: (message: unknown) => void): void };
   };
   storage: { local: { set(values: Record<string, unknown>): Promise<void> } };
+  action: { getBadgeText(details: { tabId: number }): Promise<string> };
 };
 
 type Counter = { __captures?: number };
@@ -645,12 +646,30 @@ test("pauses reading while the tab is in the background", async () => {
 test("pauses, resumes and closes from the panel", async () => {
   const session = await openSession();
   const { page, worker, server } = session;
+  // The "ON" mark on the toolbar icon of the page's tab.
+  const mark = () =>
+    worker.evaluate(async (url) => {
+      const [tab] = await chrome.tabs.query({ url });
+      return chrome.action.getBadgeText({ tabId: tab.id });
+    }, `${PAGE_URL}*`);
   try {
+    expect(await mark()).toBe("");
     await startLiveTranslation(session);
+    await expect.poll(mark).toBe("ON");
     await showSubtitle(page, "The weather is nice today.");
     await expect(translation(page)).toHaveText("[uk] The weather is nice today.", {
       timeout: 20_000,
     });
+    // A hash change keeps the session, and the browser clears the mark. Wait
+    // until the browser has it, or the mark is read before it is cleared.
+    await page.evaluate(() => (location.hash = "#part"));
+    await expect
+      .poll(() =>
+        worker.evaluate(async (url) => (await chrome.tabs.query({ url }))[0]?.url, `${PAGE_URL}*`),
+      )
+      .toMatch(/#part$/);
+    await expect.poll(mark).toBe("ON");
+    await expect(page.locator(".ocr-translate-live")).toBeVisible();
     await expect(page.locator(".ocr-translate-live-original")).toBeHidden();
     await page.getByRole("button", { name: en.liveShowOriginal.message, exact: true }).click();
     await expect(page.locator(".ocr-translate-live-original")).toBeVisible();
@@ -672,6 +691,7 @@ test("pauses, resumes and closes from the panel", async () => {
     await page.getByRole("button", { name: en.commonClose.message, exact: true }).click();
     await expect(page.locator(".ocr-translate-live")).toHaveCount(0);
     await expect(page.locator(".ocr-translate-live-region")).toHaveCount(0);
+    await expect.poll(mark).toBe("");
     await page.waitForTimeout(1_000);
     const afterClose = await capturesSoFar(worker);
     await page.waitForTimeout(3_000);
