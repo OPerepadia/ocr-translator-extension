@@ -27,7 +27,7 @@ Text recognition runs locally in your browser. Translation uses Google Translate
 
 - Select any area of a web page and translate it in place.
 - Translate an image directly from the context menu.
-- Translate the images on a page as you scroll through it.
+- Auto-translate images on a page as you scroll through it.
 - Translate a screen area live, such as hardcoded video subtitles.
 - Run OCR locally in your browser with bundled [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) models.
 - Wide language support with automatic script detection. See [supported languages](#text-recognition).
@@ -47,7 +47,7 @@ You can also right-click an image and choose **Translate this image**.
 
 To translate images with one click, enable **Show translate button on images** in the popup or the extension settings. A button then appears in the corner of an image when you hover over it.
 
-To translate all images on a page, turn on **Translate all images** in the popup. It translates the images on screen and a few more ahead, and more as you scroll. A bar in the corner shows the progress and lets you change the source language, target language or provider for all images, switch between the translation and the original (or press `Shift`), or stop and remove the translations. You can drag the bar elsewhere; it stays where you put it.
+To translate all images on a page, turn on **Translate all images** in the popup. It translates the images as you scroll through the page.
 
 Keyboard shortcuts:
 
@@ -140,7 +140,7 @@ The extension bundles several recognizer models. The general recognizer is [PP-O
 | Korean-PP-OCRv5 | Korean |
 | Arabic-PP-OCRv5 | Arabic, Pashto, Persian, Urdu |
 | Devanagari-PP-OCRv5 | Hindi, Marathi, Nepali |
-| PP-OCRv6 Manga | Same as PP-OCRv6; fine-tuned on Japanese and Chinese manga by [Kellenok](https://huggingface.co/Kellenok/PP-OCRv6_manga) |
+| [PP-OCRv6 Manga](src/public/assets/ocr/ppocrv6-manga/SOURCES.md) | Same as PP-OCRv6; fine-tuned on Japanese and Chinese manga |
 
 When the source language is set to Auto, a local classifier detects the script and selects the matching recognizer.
 
@@ -172,37 +172,6 @@ Default endpoints of common servers:
 | [LM Studio](https://lmstudio.ai/) | `http://localhost:1234/v1` | Start the local server in LM Studio first. |
 | [OpenRouter](https://openrouter.ai/) | `https://openrouter.ai/api/v1` | Needs an API key. |
 | OpenAI | `https://api.openai.com/v1` | Needs an API key. Keep **Disable model thinking** off. |
-
-## WebGPU setup
-
-The **GPU acceleration** setting runs text recognition on WebGPU instead of the CPU. It is off by default.
-If the setting shows that WebGPU is unavailable, enable WebGPU in your browser as described below.
-
-> [!WARNING]
-> GPU acceleration is experimental. Depending on your browser, OS and hardware, it may make text recognition faster or slower.
-> The flags below enable WebGPU for all websites and can cause crashes or instability, so use them at your own risk.
-
-### Firefox
-
-WebGPU is on by default on Windows. On Linux, enable it manually:
-
-1. Open `about:config`.
-2. Set `dom.webgpu.enabled` to `true`.
-3. Restart the browser.
-
-See the [Firefox guide on enableGPU.com](https://enablegpu.com/guides/firefox/)
-for a walkthrough.
-
-> [!NOTE]
-> In Firefox on Windows, the first recognition can take 15–20 seconds with GPU acceleration enabled. See [issue #18](https://github.com/OPerepadia/ocr-translator-extension/issues/18).
-
-### Chromium
-
-1. Open `chrome://flags`.
-2. Enable both of these flags:
-    - **Unsafe WebGPU Support** (`chrome://flags/#enable-unsafe-webgpu`)
-    - **Vulkan** (`chrome://flags/#enable-vulkan`)
-3. Restart the browser.
 
 ## Troubleshooting
 
