@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { defineConfig } from "wxt";
 import {
   START_LIVE_SELECTION_COMMAND,
+  START_PAGE_IMAGES_COMMAND,
   START_SELECTION_COMMAND,
 } from "./src/shared/commands";
 
@@ -99,6 +100,9 @@ export default defineConfig({
       // so the user picks one in the browser's shortcut settings.
       [START_LIVE_SELECTION_COMMAND]: {
         description: "__MSG_commandTranslateScreenRegionLive__",
+      },
+      [START_PAGE_IMAGES_COMMAND]: {
+        description: "__MSG_commandTranslateAllImages__",
       },
     },
     // Cross-origin isolation lets ONNX Runtime run OCR on several threads.

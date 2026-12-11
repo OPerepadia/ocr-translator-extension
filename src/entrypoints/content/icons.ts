@@ -123,10 +123,19 @@ export const SELECT_AREA_ICON =
   '<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/>' +
   "</svg>";
 
-export const LIVE_ICON =
+export const IMAGES_ICON =
   '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
-  '<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/>' +
-  '<circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/>' +
+  '<rect x="7" y="3" width="14" height="14" rx="2"/>' +
+  '<path d="M3 7v12a2 2 0 0 0 2 2h12M7 14l4-4 4 4 2-2 4 4"/>' +
+  "</svg>";
+
+export const LIVE_ICON =
+  '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">' +
+  '<path fill="currentColor" fill-rule="evenodd" d="' +
+  "M4.5 3h15A2.5 2.5 0 0 1 22 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 18.5v-13A2.5 2.5 0 0 1 4.5 3Z" +
+  "M3.5 4.5h4.33V7H3.5ZM9.83 4.5h4.33V7H9.83ZM16.17 4.5h4.33V7h-4.33Z" +
+  "M3.5 17h4.33v2.5H3.5ZM9.83 17h4.33v2.5H9.83ZM16.17 17h4.33v2.5h-4.33Z" +
+  'M9.55 8.25v7.5l6.53-3.75Z"/>' +
   "</svg>";
 
 // Glyphs from Simple Icons (CC0-1.0); see THIRD_PARTY_NOTICES.md.
@@ -163,6 +172,18 @@ export function translationProviderIcon(id: string): string | undefined {
       return undefined;
   }
 }
+
+export const DISPLAY_MODE_ICON =
+  '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+  '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>' +
+  '<rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>' +
+  "</svg>";
+
+export const IMAGE_ICON =
+  '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+  '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="9.5" r="1.6"/>' +
+  '<path d="M20.5 15.5l-4.2-4.2a1.5 1.5 0 0 0-2.1 0L6 19.5"/>' +
+  "</svg>";
 
 export const RECOGNIZE_TEXT_ICON =
   '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +

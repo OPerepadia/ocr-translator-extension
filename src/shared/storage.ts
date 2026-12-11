@@ -1,5 +1,5 @@
 import { browser } from "wxt/browser";
-import type { OverlayMode, Settings } from "./types";
+import type { CornerPosition, OverlayMode, Settings } from "./types";
 
 const SETTINGS_KEY = "settings";
 
@@ -104,6 +104,22 @@ export function watchImageHoverButton(
   return () => browser.storage.onChanged.removeListener(handleChange);
 }
 
+const POPUP_MORE_SETTINGS_KEY = "popupMoreSettingsOpen";
+
+// Whether the popup shows its extra settings rows.
+export async function getPopupMoreSettingsOpen(): Promise<boolean> {
+  try {
+    const values = await browser.storage.local.get(POPUP_MORE_SETTINGS_KEY);
+    return values[POPUP_MORE_SETTINGS_KEY] === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function setPopupMoreSettingsOpen(open: boolean): Promise<void> {
+  await browser.storage.local.set({ [POPUP_MORE_SETTINGS_KEY]: open });
+}
+
 const DEFAULT_OVERLAY_MODE_KEY = "defaultOverlayMode";
 
 export async function getDefaultOverlayMode(): Promise<OverlayMode> {
@@ -119,6 +135,35 @@ export async function getDefaultOverlayMode(): Promise<OverlayMode> {
 
 export async function setDefaultOverlayMode(mode: OverlayMode): Promise<void> {
   await browser.storage.local.set({ [DEFAULT_OVERLAY_MODE_KEY]: mode });
+}
+
+// Where the user dragged the bar of "Translate all images". The same place is
+// used on every site.
+const PAGE_BAR_POSITION_KEY = "pageBarPosition";
+
+export async function getPageBarPosition(): Promise<CornerPosition | undefined> {
+  try {
+    const values = await browser.storage.local.get(PAGE_BAR_POSITION_KEY);
+    const saved: unknown = values[PAGE_BAR_POSITION_KEY];
+    if (typeof saved !== "object" || saved === null) {
+      return undefined;
+    }
+    const { right, bottom, x, y } = saved as Record<string, unknown>;
+    const distance = (value: unknown): value is number =>
+      typeof value === "number" && Number.isFinite(value) && value >= 0;
+    return typeof right === "boolean" &&
+      typeof bottom === "boolean" &&
+      distance(x) &&
+      distance(y)
+      ? { right, bottom, x, y }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function setPageBarPosition(position: CornerPosition): Promise<void> {
+  await browser.storage.local.set({ [PAGE_BAR_POSITION_KEY]: position });
 }
 
 // The sizes of the text in the live translation panel, as a share of its

@@ -110,6 +110,8 @@
   --ocr-control-h: 30px;
   --ocr-popover-control-size: 24px;
   --ocr-surface-pad: 5px;
+  /* How far the mode toggle sits clear of the language pickers. */
+  --ocr-toggle-lead: 4px;
   --ocr-radius-surface: 10px;
   --ocr-radius-control: 6px;
   --ocr-radius-box: 4px;
@@ -1199,6 +1201,13 @@
   pointer-events: none;
 }
 
+/* Covers the window, so the boxes keep their window positions and a clip can
+   be drawn in window coordinates. */
+.ocr-translate-overlay-box-layer {
+  position: absolute;
+  inset: 0;
+}
+
 .ocr-translate-overlay-box-layer[hidden] {
   display: none;
 }
@@ -1878,7 +1887,7 @@
 
 .ocr-translate-overlay-mode-button-wrap {
   display: inline-flex;
-  margin-inline-start: 10px;
+  margin-inline-start: var(--ocr-toggle-lead);
 }
 
 .ocr-translate-overlay-direction {
@@ -1952,9 +1961,11 @@
   cursor: default;
 }
 
+/* The glyph fills its 24-unit box, so it is drawn smaller than the stroked
+   icons beside it to keep the same inset inside the square. */
 .ocr-translate-overlay-mode-button svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 
 .ocr-translate-overlay-mode-button[aria-pressed="true"],
@@ -2445,6 +2456,93 @@
 .ocr-translate-live-resize.is-ne { top: 0; right: 0; width: 12px; height: 12px; cursor: nesw-resize; }
 .ocr-translate-live-resize.is-se { bottom: 0; right: 0; width: 12px; height: 12px; cursor: nwse-resize; }
 .ocr-translate-live-resize.is-sw { bottom: 0; left: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+
+/* Translate all images */
+
+/* Out of sight while a region is picked and captured, so the screenshot does
+   not read the translations. The selection lingers until the capture is done. */
+:has(> .ocr-translate-selection-overlay) > .ocr-translate-page-images {
+  visibility: hidden;
+}
+
+.ocr-translate-page-bar {
+  right: 16px;
+  bottom: 16px;
+  max-width: calc(100vw - 32px);
+}
+
+/* Same lead-in as the single-image toolbar's mode-button wrap. */
+.ocr-translate-page-bar .ocr-translate-overlay-mode-button {
+  margin-inline-start: var(--ocr-toggle-lead);
+}
+
+.ocr-translate-page-bar-status {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-inline: 4px 10px;
+}
+
+/* The same 18 px as the icon it swaps with, so the count does not shift. */
+.ocr-translate-page-bar-status .ocr-translate-overlay-spinner {
+  width: 16px;
+  height: 16px;
+  margin: 1px;
+  border-width: 2px;
+}
+
+.ocr-translate-page-bar-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--ocr-ink-muted);
+}
+
+.ocr-translate-page-bar-icon[hidden] {
+  display: none;
+}
+
+.ocr-translate-page-bar-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ocr-translate-page-bar-count {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ocr-translate-page-bar-pickers {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Just a spinner in a small see-through dark circle, like a video player, so it
+   sits quietly on any image. Same in both themes. Lets clicks through. */
+.ocr-translate-page-image-status.is-loading {
+  padding: 3px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.55);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.16),
+    0 1px 3px rgba(15, 23, 42, 0.3);
+  pointer-events: none;
+}
+
+.ocr-translate-page-image-status .ocr-translate-overlay-spinner {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+  border-color: rgba(255, 255, 255, 0.28);
+  border-top-color: #ffffff;
+  animation-duration: 1.1s;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .ocr-translate-popup,

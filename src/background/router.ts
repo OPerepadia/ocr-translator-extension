@@ -8,9 +8,12 @@ import type {
   CaptureSnapshotResponse,
   ContentMessage,
   OcrSourceLanguagesResponse,
+  PageImageResponse,
   SpeakResponse,
   TranslationProvidersResponse,
 } from "../shared/messages";
+import type { SetToolbarMark } from "./badge";
+import type { ImageTabs } from "./image-tabs";
 import { encodeSnapshot } from "../shared/image";
 import { t } from "../shared/i18n";
 import { onRequest, sendToContent } from "../shared/runtime-messaging";
@@ -69,6 +72,10 @@ export interface RouterDependencies {
   /** Detect the source language of text (browser.i18n.detectLanguage). */
   detectLanguage(text: string): Promise<LangCode | undefined>;
   speakText(text: string, lang: LangCode): Promise<string[]>;
+  /** Tabs that translate their images automatically. */
+  imageTabs: ImageTabs;
+  /** Shows or clears the "ON" mark on a tab's toolbar icon. */
+  setToolbarMark: SetToolbarMark;
 }
 
 interface Origin {
@@ -133,6 +140,33 @@ export function startRouter(
         return cancellable(message.requestId, (signal) =>
           handleRerecognizeRequest(dependencies, message, origin, signal),
         );
+      case "PAGE_IMAGE_REQUEST":
+        return cancellable(message.requestId, (signal) =>
+          handlePageImageRequest(dependencies, message, origin, signal),
+        );
+      case "PAGE_IMAGE_TRANSLATE_REQUEST":
+        return cancellable(message.requestId, (signal) =>
+          handlePageImageTranslateRequest(dependencies, message, signal),
+        );
+      case "SAVE_TRANSLATION_CHOICE":
+        return handleSaveTranslationChoice(dependencies, message);
+      case "GET_PAGE_IMAGES_AUTO": {
+        const id = message.tabId ?? tabId;
+        // The content script asks about the page it runs in.
+        const url =
+          message.tabId === undefined
+            ? (origin.sender.tab?.url ?? origin.sender.url)
+            : undefined;
+        return id === undefined
+          ? false
+          : dependencies.imageTabs.isOn(id, url);
+      }
+      case "SET_PAGE_IMAGES_AUTO": {
+        const id = message.tabId ?? tabId;
+        return id === undefined
+          ? undefined
+          : dependencies.imageTabs.set(id, message.enabled);
+      }
       case "LIVE_FRAME_REQUEST":
         return cancellable(message.requestId, (signal) =>
           handleLiveFrameRequest(
@@ -151,6 +185,8 @@ export function startRouter(
         return cancellable(message.requestId, (signal) =>
           handleLiveTranslateRequest(dependencies, message, signal),
         );
+      case "SET_TOOLBAR_MARK":
+        return dependencies.setToolbarMark(tabId, message.on);
       case "LIVE_STOP":
         liveSessions.delete(message.sessionId);
         return undefined;
@@ -476,6 +512,106 @@ function runTabPipeline(
     onOcrResult: (ocr) =>
       notifyTab(tabId, { type: "OCR_TRANSLATE_OCR_RESULT", requestId, ocr }),
   });
+}
+
+// Reads and translates one image for "translate all images". It keeps no
+// capture and saves no setting, so the single-image result is left alone.
+async function handlePageImageRequest(
+  dependencies: RouterDependencies,
+  message: BackgroundRequestOf<"PAGE_IMAGE_REQUEST">,
+  { sender }: Origin,
+  signal: AbortSignal,
+): Promise<PageImageResponse> {
+  const settings = await dependencies.settingsRepository.get();
+  const ocrProviderId =
+    OCR_PROVIDERS.find(({ id }) => id === message.ocrProviderId)?.id ??
+    settings.ocr.providerId;
+  const source = resolveOcrSourceLanguage(
+    message.sourceLang ?? settings.ocr.sourceLang,
+    ocrProviderId,
+  );
+  const image = await dependencies.loadImage(message.imageUrl, sender.url);
+  signal.throwIfAborted();
+
+  const result = await runPipeline({
+    image,
+    ocrProvider: dependencies.createOcrProvider({
+      ...settings.ocr,
+      providerId: ocrProviderId,
+      sourceLang: source.id,
+    }),
+    translationProvider: dependencies.createTranslationProvider(
+      settings.translation,
+    ),
+    sourceLang: source.sourceLang,
+    targetLang: settings.translation.targetLang,
+    detectLanguage: dependencies.detectLanguage,
+    signal,
+  });
+  // The cards take their colors from the image. They are not drawn over it, so
+  // one pixel per CSS pixel is enough.
+  const snapshot = result.ocr.blocks?.length
+    ? await encodeSnapshot(image, message.displaySize, 1).catch(() => undefined)
+    : undefined;
+  return { result, sourceLang: source.id, ocrProviderId, snapshot };
+}
+
+// Translates the text of a page image again with the saved target and provider.
+async function handlePageImageTranslateRequest(
+  dependencies: RouterDependencies,
+  message: BackgroundRequestOf<"PAGE_IMAGE_TRANSLATE_REQUEST">,
+  signal: AbortSignal,
+): Promise<PipelineResult> {
+  const settings = await dependencies.settingsRepository.get();
+  const { translation, translationStatus } = await translateText({
+    text: message.text,
+    translationProvider: dependencies.createTranslationProvider(
+      settings.translation,
+    ),
+    sourceLang: resolveTranslationSourceLanguage(
+      message.sourceLang,
+      message.ocrProviderId,
+    ),
+    targetLang: settings.translation.targetLang,
+    detectLanguage: dependencies.detectLanguage,
+    signal,
+  });
+  return { ocr: { text: message.text }, translation, translationStatus };
+}
+
+// Saves a source language, target language or provider picked for all page
+// images. A provider that cannot translate into the current target falls back
+// to its default. A source language the OCR model cannot read is not saved.
+async function handleSaveTranslationChoice(
+  dependencies: RouterDependencies,
+  message: BackgroundRequestOf<"SAVE_TRANSLATION_CHOICE">,
+): Promise<void> {
+  const settings = await dependencies.settingsRepository.get();
+  const ocrProviderId = settings.ocr.providerId;
+  const sourceLang =
+    (message.sourceLang &&
+      findOcrSourceLanguage(message.sourceLang, ocrProviderId)?.id) ??
+    settings.ocr.sourceLang;
+  const providerId = message.providerId ?? settings.translation.providerId;
+  const provider = dependencies.createTranslationProvider({
+    ...settings.translation,
+    providerId,
+  });
+  const targetLang = resolveTargetLanguage(
+    message.targetLang ?? settings.translation.targetLang,
+    provider.listTargetLanguages?.() ?? translationTargetLanguages(providerId),
+  );
+  if (
+    sourceLang !== settings.ocr.sourceLang ||
+    providerId !== settings.translation.providerId ||
+    targetLang !== settings.translation.targetLang
+  ) {
+    await dependencies.settingsRepository.set({
+      ...settings,
+      ocr: { ...settings.ocr, sourceLang },
+      translation: { ...settings.translation, providerId, targetLang },
+    });
+  }
 }
 
 // Fire-and-forget: status updates must not hold up the pipeline.

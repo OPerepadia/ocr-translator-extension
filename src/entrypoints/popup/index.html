@@ -31,33 +31,114 @@
           <span data-i18n="popupTargetLanguage"></span>
           <select id="target-language"></select>
         </label>
-        <label class="field">
-          <span data-i18n="optionsOcrModel"></span>
-          <select id="ocr-provider"></select>
-        </label>
-        <label class="field">
-          <span data-i18n="popupProvider"></span>
-          <select id="translation-provider"></select>
-        </label>
-        <fieldset class="field display-mode-field">
-          <legend data-i18n="popupResultMode" data-i18n-title="optionsDisplayHint"></legend>
-          <div class="segmented">
-            <label>
-              <input type="radio" name="display-mode" value="overlay" />
-              <span data-i18n="popupDisplayModeOverlay"></span>
-            </label>
-            <label>
-              <input type="radio" name="display-mode" value="panel" />
-              <span data-i18n="popupDisplayModePanel"></span>
+        <div id="settings-card" class="settings-card">
+          <div class="settings-group">
+            <button
+              type="button"
+              class="settings-row settings-group-head"
+              aria-expanded="false"
+              aria-controls="ocr-provider-choices"
+            >
+              <span class="settings-icon" data-row-icon="recognize" aria-hidden="true"></span>
+              <span class="settings-label" data-i18n="optionsOcrModel"></span>
+              <span class="settings-value"></span>
+              <span class="settings-chevron" aria-hidden="true"></span>
+            </button>
+            <div
+              id="ocr-provider-choices"
+              class="settings-choices"
+              role="radiogroup"
+              data-i18n-aria-label="optionsOcrModel"
+              hidden
+            ></div>
+            <select id="ocr-provider" hidden></select>
+          </div>
+          <div class="settings-group">
+            <button
+              type="button"
+              class="settings-row settings-group-head"
+              aria-expanded="false"
+              aria-controls="translation-provider-choices"
+            >
+              <span class="settings-icon" data-row-icon="translate" aria-hidden="true"></span>
+              <span class="settings-label" data-i18n="popupProvider"></span>
+              <span class="settings-value"></span>
+              <span class="settings-chevron" aria-hidden="true"></span>
+            </button>
+            <div
+              id="translation-provider-choices"
+              class="settings-choices"
+              role="radiogroup"
+              data-i18n-aria-label="popupProvider"
+              hidden
+            ></div>
+            <select id="translation-provider" hidden></select>
+          </div>
+          <div id="more-settings" class="settings-more" hidden>
+            <div
+              class="settings-row"
+              role="radiogroup"
+              aria-labelledby="display-mode-label"
+            >
+              <span class="settings-icon" data-row-icon="display" aria-hidden="true"></span>
+              <span
+                id="display-mode-label"
+                class="settings-label"
+                data-i18n="popupResultMode"
+                data-i18n-title="optionsDisplayHint"
+              ></span>
+              <div class="segmented">
+                <label>
+                  <input type="radio" name="display-mode" value="overlay" />
+                  <span data-i18n="popupDisplayModeOverlay"></span>
+                </label>
+                <label>
+                  <input type="radio" name="display-mode" value="panel" />
+                  <span data-i18n="popupDisplayModePanel"></span>
+                </label>
+              </div>
+            </div>
+            <label
+              class="settings-row"
+              data-i18n-title="optionsImageHoverButtonHint"
+            >
+              <span class="settings-icon" data-row-icon="image" aria-hidden="true"></span>
+              <span class="settings-label" data-i18n="optionsImageHoverButton"></span>
+              <input type="checkbox" id="image-hover-button" class="switch" />
             </label>
           </div>
-        </fieldset>
-        <label
-          class="popup-toggle"
-          data-i18n-title="optionsImageHoverButtonHint"
-        >
-          <span data-i18n="optionsImageHoverButton"></span>
-          <input type="checkbox" id="image-hover-button" />
+          <button
+            id="more-settings-toggle"
+            type="button"
+            class="settings-more-toggle"
+            aria-expanded="false"
+            aria-controls="more-settings"
+          >
+            <span class="settings-more-label" data-i18n="popupMoreSettings"></span>
+            <span class="settings-more-icon" aria-hidden="true"></span>
+          </button>
+        </div>
+        <label class="popup-toggle">
+          <span class="popup-toggle-text">
+            <span
+              id="translate-all-images-title"
+              class="popup-toggle-title"
+              data-i18n="popupTranslateAllImages"
+            ></span>
+            <span
+              id="translate-all-images-description"
+              class="popup-toggle-description"
+              data-i18n="popupTranslateAllImagesHint"
+            ></span>
+          </span>
+          <input
+            type="checkbox"
+            id="translate-all-images"
+            class="switch"
+            aria-labelledby="translate-all-images-title"
+            aria-describedby="translate-all-images-description"
+            disabled
+          />
         </label>
       </fieldset>
 
@@ -67,7 +148,6 @@
           <span id="select-area-main" class="button-main">
             <span data-i18n="popupSelectArea"></span>
           </span>
-          <kbd id="shortcut-key" class="shortcut-key" hidden></kbd>
         </button>
         <button
           id="live-translate"
@@ -79,7 +159,6 @@
           <span id="live-translate-main" class="button-main">
             <span data-i18n="popupLiveTranslation"></span>
           </span>
-          <kbd id="live-shortcut-key" class="shortcut-key" hidden></kbd>
         </button>
       </div>
     </main>

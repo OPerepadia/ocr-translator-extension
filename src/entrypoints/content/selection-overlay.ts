@@ -2,6 +2,7 @@ import type { Rect } from "@/shared/types";
 import { t } from "@/shared/i18n";
 import { findFrameImage, type FrameImage } from "./frame-images";
 import { findImageAtPoint } from "./image-picker";
+import { visibleImageRect } from "./image-rect";
 
 interface Point {
   x: number;
@@ -615,9 +616,10 @@ export function startSelectionOverlay(
   });
 }
 
+// The part of the picture on show, without object-fit bars.
 function pickedImageRect(target: PickedImage): Rect {
   return target.kind === "image"
-    ? target.image.getBoundingClientRect()
+    ? (visibleImageRect(target.image) ?? target.image.getBoundingClientRect())
     : target.image.rect;
 }
 

@@ -11,6 +11,9 @@
   "commandTranslateScreenRegionLive": {
     "message": "Переклад наживо"
   },
+  "commandTranslateAllImages": {
+    "message": "Перекласти всі зображення"
+  },
   "contextTranslateScreenRegion": {
     "message": "Перекласти ділянку/зображення…"
   },
@@ -305,6 +308,12 @@
   "popupResultMode": {
     "message": "Режим відображення"
   },
+  "popupMoreSettings": {
+    "message": "Більше налаштувань"
+  },
+  "popupFewerSettings": {
+    "message": "Менше налаштувань"
+  },
   "popupDisplayModeOverlay": {
     "message": "Оверлей"
   },
@@ -319,6 +328,27 @@
   },
   "popupLiveTranslationHint": {
     "message": "Перекладайте ділянку екрана в реальному часі, наприклад вшиті у відео субтитри."
+  },
+  "popupTranslateAllImages": {
+    "message": "Перекласти всі зображення"
+  },
+  "popupTranslateAllImagesHint": {
+    "message": "Автоматично перекладати зображення на цьому сайті"
+  },
+  "pageImagesLooking": {
+    "message": "Пошук зображень…"
+  },
+  "pageImagesNone": {
+    "message": "Немає зображень для перекладу"
+  },
+  "pageImagesProgress": {
+    "message": "Переклад зображень: $1 з $2"
+  },
+  "pageImagesDone": {
+    "message": "Перекладено зображень: $1 з $2"
+  },
+  "pageImagesClose": {
+    "message": "Зупинити переклад і закрити оверлей"
   },
   "popupRestrictedPage": {
     "message": "Ця сторінка браузера має обмежений доступ, тому розширення не може працювати з нею. Спробуйте на звичайній вебсторінці."

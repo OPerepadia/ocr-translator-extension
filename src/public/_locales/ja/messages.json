@@ -11,6 +11,9 @@
   "commandTranslateScreenRegionLive": {
     "message": "リアルタイム翻訳"
   },
+  "commandTranslateAllImages": {
+    "message": "すべての画像を翻訳"
+  },
   "contextTranslateScreenRegion": {
     "message": "範囲または画像を翻訳…"
   },
@@ -305,6 +308,12 @@
   "popupResultMode": {
     "message": "表示モード"
   },
+  "popupMoreSettings": {
+    "message": "その他の設定"
+  },
+  "popupFewerSettings": {
+    "message": "設定を閉じる"
+  },
   "popupDisplayModeOverlay": {
     "message": "オーバーレイ"
   },
@@ -319,6 +328,27 @@
   },
   "popupLiveTranslationHint": {
     "message": "画面の範囲をリアルタイムで翻訳します（例：動画に焼き込まれた字幕）。"
+  },
+  "popupTranslateAllImages": {
+    "message": "すべての画像を翻訳"
+  },
+  "popupTranslateAllImagesHint": {
+    "message": "このサイトの画像を自動で翻訳"
+  },
+  "pageImagesLooking": {
+    "message": "画像を探しています…"
+  },
+  "pageImagesNone": {
+    "message": "翻訳する画像がありません"
+  },
+  "pageImagesProgress": {
+    "message": "画像を翻訳中: $1 / $2"
+  },
+  "pageImagesDone": {
+    "message": "翻訳済みの画像: $1 / $2"
+  },
+  "pageImagesClose": {
+    "message": "翻訳を停止してオーバーレイを閉じる"
   },
   "popupRestrictedPage": {
     "message": "このページでは拡張機能を使用できません。通常のウェブページでお試しください。"

@@ -22,31 +22,38 @@ import {
   translationProviderLabel,
 } from "@/shared/i18n";
 import { isFirefoxLocalFileAccessDenied } from "@/shared/local-file-access";
-import { sendToContent } from "@/shared/runtime-messaging";
+import { sendRequest, sendToContent } from "@/shared/runtime-messaging";
 import {
   createSettingsRepository,
   getDisplayMode,
   getImageHoverButton,
+  getPopupMoreSettingsOpen,
   setDisplayMode,
   setImageHoverButton,
+  setPopupMoreSettingsOpen,
   type DisplayMode,
 } from "@/shared/storage";
 import type { Settings } from "@/shared/types";
 import {
+  CHEVRON_ICON,
+  DISPLAY_MODE_ICON,
+  IMAGE_ICON,
   LIVE_ICON,
-  OVERLAY_ICON,
-  PANEL_ICON,
+  RECOGNIZE_TEXT_ICON,
   SELECT_AREA_ICON,
   SETTINGS_ICON,
-  translationProviderIcon,
+  TRANSLATE_ICON,
 } from "@/entrypoints/content/icons";
 import { languageName } from "@/entrypoints/content/language-picker";
-import { replaceSelectWithOptionPicker } from "@/entrypoints/content/option-picker";
-import {
-  getStartLiveSelectionShortcut,
-  getStartSelectionShortcut,
-} from "@/shared/shortcut";
+import { fillChoicesFromSelect, initChoiceGroups, part } from "./choice-group";
 import "./style.css";
+
+const SETTINGS_ROW_ICONS: Record<string, string> = {
+  recognize: RECOGNIZE_TEXT_ICON,
+  translate: TRANSLATE_ICON,
+  display: DISPLAY_MODE_ICON,
+  image: IMAGE_ICON,
+};
 
 const settingsRepository = createSettingsRepository();
 let currentSettings: Settings;
@@ -61,16 +68,16 @@ async function initPopup(): Promise<void> {
   elements.openSettings.innerHTML = SETTINGS_ICON;
   requiredElement("select-area-main", HTMLElement).insertAdjacentHTML("afterbegin", SELECT_AREA_ICON);
   requiredElement("live-translate-main", HTMLElement).insertAdjacentHTML("afterbegin", LIVE_ICON);
-  for (const input of elements.displayModeInputs) {
-    input.insertAdjacentHTML(
-      "afterend",
-      input.value === "panel" ? PANEL_ICON : OVERLAY_ICON,
-    );
+  for (const icon of document.querySelectorAll<HTMLElement>("[data-row-icon]")) {
+    icon.innerHTML = SETTINGS_ROW_ICONS[icon.dataset.rowIcon ?? ""] ?? "";
   }
+  const choiceGroups = initChoiceGroups(
+    requiredElement("settings-card", HTMLElement),
+  );
   elements.openSettings.addEventListener("click", () => {
     void openSettings(elements);
   });
-  void showShortcutHint(elements);
+  void initMoreSettings(choiceGroups.closeAll);
 
   try {
     const [settings, displayMode, imageHoverButton, [activeTab]] =
@@ -89,9 +96,10 @@ async function initPopup(): Promise<void> {
       true,
     );
     fillOcrProviderSelect(elements.ocrProvider, settings.ocr.providerId);
-    replaceSelectWithOptionPicker(elements.ocrProvider, {
-      title: (current) => t("panelOcrModel", current.label),
-    });
+    fillChoicesFromSelect(
+      elements.ocrProvider,
+      requiredElement("ocr-provider-choices", HTMLElement),
+    );
     fillLanguageSelect(
       elements.targetLanguage,
       translationTargetLanguages(settings.translation.providerId),
@@ -101,16 +109,21 @@ async function initPopup(): Promise<void> {
       elements.translationProvider,
       settings.translation.providerId,
     );
-    replaceSelectWithOptionPicker(elements.translationProvider, {
-      icon: translationProviderIcon,
-      title: (current) => t("panelTranslationProvider", current.label),
-    });
+    fillChoicesFromSelect(
+      elements.translationProvider,
+      requiredElement("translation-provider-choices", HTMLElement),
+    );
     for (const input of elements.displayModeInputs) {
       input.checked = input.value === displayMode;
     }
+    choiceGroups.refresh();
     elements.imageHoverButton.checked = imageHoverButton;
 
-    elements.controls.addEventListener("change", () => {
+    elements.controls.addEventListener("change", (event) => {
+      // The switch belongs to the tab, not to the settings.
+      if (event.target === elements.translateAllImages) {
+        return;
+      }
       const ocrProviderId = elements.ocrProvider.value;
       if (ocrProviderId !== currentSettings.ocr.providerId) {
         // Keep the language when the new model can read it.
@@ -153,8 +166,7 @@ async function initPopup(): Promise<void> {
     elements.liveTranslate.addEventListener("click", () => {
       void startPageAction(elements, "START_LIVE_SELECTION");
     });
-    elements.selectArea.disabled = false;
-    elements.liveTranslate.disabled = false;
+    setActionsDisabled(elements, false);
 
     if (
       typeof activeTab?.id !== "number" ||
@@ -165,6 +177,8 @@ async function initPopup(): Promise<void> {
       await isFirefoxLocalFileAccessDenied(browser, activeTab.url)
     ) {
       disableSelection(elements, t("popupLocalFilePermission"));
+    } else {
+      await initTranslateAllImages(elements, activeTab.id);
     }
   } catch (error) {
     console.error("[Screen OCR Translator] Failed to initialize popup", error);
@@ -172,24 +186,27 @@ async function initPopup(): Promise<void> {
   }
 }
 
-async function showShortcutHint(elements: PopupElements): Promise<void> {
-  const hints = [
-    [elements.shortcutKey, getStartSelectionShortcut],
-    [elements.liveShortcutKey, getStartLiveSelectionShortcut],
-  ] as const;
-  await Promise.all(
-    hints.map(async ([key, getShortcut]) => {
-      try {
-        const shortcut = await getShortcut();
-        if (shortcut) {
-          key.textContent = shortcut;
-          key.hidden = false;
-        }
-      } catch {
-        key.hidden = true;
-      }
-    }),
-  );
+// The card's last row shows or hides the less used settings.
+async function initMoreSettings(closeChoices: () => void): Promise<void> {
+  const toggle = requiredElement("more-settings-toggle", HTMLButtonElement);
+  const rows = requiredElement("more-settings", HTMLElement);
+  const label = part(toggle, ".settings-more-label", HTMLElement);
+  part(toggle, ".settings-more-icon", HTMLElement).innerHTML = CHEVRON_ICON;
+  const show = (open: boolean): void => {
+    rows.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    label.textContent = t(open ? "popupFewerSettings" : "popupMoreSettings");
+  };
+  show(await getPopupMoreSettingsOpen());
+  toggle.addEventListener("click", () => {
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    // Collapsing asks for a shorter popup, so also close any open list.
+    if (!open) {
+      closeChoices();
+    }
+    show(open);
+    void setPopupMoreSettingsOpen(open).catch(() => {});
+  });
 }
 
 function fillLanguageSelect(
@@ -281,8 +298,7 @@ async function startPageAction(
   elements: PopupElements,
   type: "START_SELECTION" | "START_LIVE_SELECTION",
 ): Promise<void> {
-  elements.selectArea.disabled = true;
-  elements.liveTranslate.disabled = true;
+  setActionsDisabled(elements, true);
   elements.openSettings.disabled = true;
   elements.controls.disabled = true;
   showMessage(elements, t("popupStartingSelection"), false);
@@ -290,8 +306,7 @@ async function startPageAction(
   try {
     await pendingSave;
   } catch {
-    elements.selectArea.disabled = false;
-    elements.liveTranslate.disabled = false;
+    setActionsDisabled(elements, false);
     elements.openSettings.disabled = false;
     elements.controls.disabled = false;
     showSettingsSaveError();
@@ -336,8 +351,7 @@ async function startPageAction(
     }
 
     console.error("[Screen OCR Translator] Failed to start popup action", error);
-    elements.selectArea.disabled = false;
-    elements.liveTranslate.disabled = false;
+    setActionsDisabled(elements, false);
     elements.openSettings.disabled = false;
     elements.controls.disabled = false;
     showMessage(elements, t("popupCouldNotStart"));
@@ -345,18 +359,15 @@ async function startPageAction(
 }
 
 async function openSettings(elements: PopupElements): Promise<void> {
-  const selectAreaWasDisabled = elements.selectArea.disabled;
-  const liveTranslateWasDisabled = elements.liveTranslate.disabled;
+  const actionsWereDisabled = elements.selectArea.disabled;
   elements.openSettings.disabled = true;
-  elements.selectArea.disabled = true;
-  elements.liveTranslate.disabled = true;
+  setActionsDisabled(elements, true);
   elements.controls.disabled = true;
   try {
     await pendingSave;
   } catch {
     elements.openSettings.disabled = false;
-    elements.selectArea.disabled = selectAreaWasDisabled;
-    elements.liveTranslate.disabled = liveTranslateWasDisabled;
+    setActionsDisabled(elements, actionsWereDisabled);
     elements.controls.disabled = false;
     showSettingsSaveError();
     return;
@@ -383,9 +394,61 @@ function clearSaveError(): void {
   }
 }
 
+// The buttons that start something on the page. The switch for images waits
+// until its state for the tab is known.
+function setActionsDisabled(elements: PopupElements, disabled: boolean): void {
+  elements.selectArea.disabled = disabled;
+  elements.liveTranslate.disabled = disabled;
+  elements.translateAllImages.disabled =
+    disabled || elements.translateAllImages.dataset.ready !== "true";
+}
+
+// The switch that translates images automatically in this tab.
+async function initTranslateAllImages(
+  elements: PopupElements,
+  tabId: number,
+): Promise<void> {
+  try {
+    elements.translateAllImages.checked = await sendRequest<boolean>({
+      type: "GET_PAGE_IMAGES_AUTO",
+      tabId,
+    });
+  } catch {
+    elements.translateAllImages.checked = false;
+  }
+  elements.translateAllImages.dataset.ready = "true";
+  elements.translateAllImages.disabled = elements.selectArea.disabled;
+  elements.translateAllImages.addEventListener("change", () => {
+    void setTranslateAllImages(elements, tabId);
+  });
+}
+
+async function setTranslateAllImages(
+  elements: PopupElements,
+  tabId: number,
+): Promise<void> {
+  const enabled = elements.translateAllImages.checked;
+  elements.translateAllImages.disabled = true;
+  try {
+    // Images are read with the settings, so a change must be saved first.
+    await pendingSave;
+    await sendRequest({ type: "SET_PAGE_IMAGES_AUTO", tabId, enabled });
+  } catch (error) {
+    elements.translateAllImages.checked = !enabled;
+    showMessage(
+      elements,
+      isContentScriptUnavailableError(error)
+        ? t("popupReloadPage")
+        : t("popupCouldNotStart"),
+    );
+  } finally {
+    elements.translateAllImages.disabled = false;
+  }
+}
+
+
 function disableSelection(elements: PopupElements, message: string): void {
-  elements.selectArea.disabled = true;
-  elements.liveTranslate.disabled = true;
+  setActionsDisabled(elements, true);
   elements.openSettings.disabled = false;
   elements.controls.disabled = false;
   showMessage(elements, message);
@@ -415,12 +478,11 @@ interface PopupElements {
   translationProvider: HTMLSelectElement;
   displayModeInputs: HTMLInputElement[];
   imageHoverButton: HTMLInputElement;
+  translateAllImages: HTMLInputElement;
   openSettings: HTMLButtonElement;
   selectArea: HTMLButtonElement;
   liveTranslate: HTMLButtonElement;
   message: HTMLParagraphElement;
-  shortcutKey: HTMLElement;
-  liveShortcutKey: HTMLElement;
 }
 
 function getPopupElements(): PopupElements {
@@ -439,12 +501,11 @@ function getPopupElements(): PopupElements {
       ),
     ),
     imageHoverButton: requiredElement("image-hover-button", HTMLInputElement),
+    translateAllImages: requiredElement("translate-all-images", HTMLInputElement),
     openSettings: requiredElement("open-settings", HTMLButtonElement),
     selectArea: requiredElement("select-area", HTMLButtonElement),
     liveTranslate: requiredElement("live-translate", HTMLButtonElement),
     message: requiredElement("message", HTMLParagraphElement),
-    shortcutKey: requiredElement("shortcut-key", HTMLElement),
-    liveShortcutKey: requiredElement("live-shortcut-key", HTMLElement),
   };
 }
 

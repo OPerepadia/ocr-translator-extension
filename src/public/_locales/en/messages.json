@@ -13,6 +13,9 @@
   "commandTranslateScreenRegionLive": {
     "message": "Live translation"
   },
+  "commandTranslateAllImages": {
+    "message": "Translate all images"
+  },
   "contextTranslateScreenRegion": {
     "message": "Translate area or image…"
   },
@@ -299,7 +302,7 @@
     "message": "Hover over a text block to see the translation and original text. Press Shift to switch views."
   },
   "optionsImageHoverButton": {
-    "message": "Show a translate button on images"
+    "message": "Show translate button on images"
   },
   "optionsImageHoverButtonHint": {
     "message": "Hover over an image and click the button to translate it."
@@ -345,6 +348,12 @@
   "popupResultMode": {
     "message": "Display mode"
   },
+  "popupMoreSettings": {
+    "message": "More settings"
+  },
+  "popupFewerSettings": {
+    "message": "Fewer settings"
+  },
   "popupDisplayModeOverlay": {
     "message": "Overlay",
     "description": "Display results over the selected area of the page."
@@ -363,6 +372,34 @@
   "popupLiveTranslationHint": {
     "message": "Translate a screen area in real time, e.g. hardcoded video subtitles.",
     "description": "Tooltip of the Live translation button in the popup."
+  },
+  "popupTranslateAllImages": {
+    "message": "Translate all images",
+    "description": "Switch in the popup. While it is on, the images on every page of this site are translated in this tab."
+  },
+  "popupTranslateAllImagesHint": {
+    "message": "Auto-translate images on this site",
+    "description": "Shown under the switch's label. It stays on while the tab opens other pages of the site."
+  },
+  "pageImagesLooking": {
+    "message": "Looking for images…",
+    "description": "Status in the bar for all images, before any image is found."
+  },
+  "pageImagesNone": {
+    "message": "No images to translate",
+    "description": "Status in the bar for all images when the page has no image large enough to translate. Icons and thumbnails are skipped."
+  },
+  "pageImagesProgress": {
+    "message": "Translating images: $1 of $2",
+    "description": "$1 is the number of images done, $2 the number of images found."
+  },
+  "pageImagesDone": {
+    "message": "Images translated: $1 of $2",
+    "description": "$1 is the number of images translated, $2 the number of images found."
+  },
+  "pageImagesClose": {
+    "message": "Stop translation and close overlay",
+    "description": "Button that stops translating the images on the page, and closes the bar and the translations over them."
   },
   "popupRestrictedPage": {
     "message": "This browser page is restricted, so the extension can't access it. Try it on a regular web page."

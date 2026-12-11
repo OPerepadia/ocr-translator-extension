@@ -63,6 +63,51 @@ describe("getRenderedImageRect", () => {
     ).toEqual({ x: 400, y: 0, width: 1600, height: 1200 });
   });
 
+  it("draws a covering image past the element, by its position", () => {
+    expect(
+      getRenderedImageRect({
+        elementRect: { x: 10, y: 20, width: 400, height: 200 },
+        naturalWidth: 600,
+        naturalHeight: 600,
+        objectFit: "cover",
+        objectPosition: "50% 50%",
+      }),
+    ).toEqual({ x: 10, y: -80, width: 400, height: 400 });
+    expect(
+      getRenderedImageRect({
+        elementRect: { x: 10, y: 20, width: 400, height: 200 },
+        naturalWidth: 600,
+        naturalHeight: 600,
+        objectFit: "cover",
+        objectPosition: "50% 0%",
+      }),
+    ).toEqual({ x: 10, y: 20, width: 400, height: 400 });
+  });
+
+  it("draws an image at its own size without fitting", () => {
+    expect(
+      getRenderedImageRect({
+        elementRect: { x: 0, y: 0, width: 200, height: 100 },
+        naturalWidth: 300,
+        naturalHeight: 60,
+        objectFit: "none",
+        objectPosition: "left top",
+      }),
+    ).toEqual({ x: 0, y: 0, width: 300, height: 60 });
+  });
+
+  it("stretches a filled image to the element", () => {
+    expect(
+      getRenderedImageRect({
+        elementRect: { x: 5, y: 5, width: 200, height: 100 },
+        naturalWidth: 300,
+        naturalHeight: 300,
+        objectFit: "fill",
+        objectPosition: "50% 50%",
+      }),
+    ).toEqual({ x: 5, y: 5, width: 200, height: 100 });
+  });
+
   it("keeps the element rect when its aspect ratio matches the image", () => {
     expect(
       getRenderedImageRect({

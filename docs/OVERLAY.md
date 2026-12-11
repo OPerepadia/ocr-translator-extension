@@ -34,6 +34,8 @@ When horizontal text sits on a uniform background, its card is extended over the
 
 Overlapping cards are moved apart. Each pair moves the shorter way, sideways or up and down, but a card never leaves its source text or its bubble, and all cards stay inside the capture. On a crowded page some overlap can remain. Cards keep their place on the page when it scrolls.
 
+When the page shows only part of the image, such as with `object-fit: cover` or inside a box that hides its overflow, the cards are clipped to that part.
+
 The card takes the most common color around the text, so it blends into the image. The text is dark or white, whichever reads better.
 
 ## Views

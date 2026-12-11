@@ -2,10 +2,8 @@ import { t } from "@/shared/i18n";
 import type { Rect } from "@/shared/types";
 import { TRANSLATE_ICON } from "./icons";
 import { findImageAtPoint } from "./image-picker";
-import { renderedImageRect } from "./image-rect";
+import { MIN_PICTURE_SIZE, visibleImageRect } from "./image-rect";
 
-// Smaller images are icons and thumbnails.
-const MIN_PICTURE_SIZE = 150;
 const MOUNT_RETRY_MS = 3000;
 
 export interface ImageHoverButtonOptions {
@@ -210,8 +208,8 @@ export function startImageHoverButton(
   };
 }
 
-// The image at a point, if it is big enough. Images in iframes are left to
-// their own frame.
+// The image at a point, if the part of it on show is big enough. Images in
+// iframes are left to their own frame.
 function pictureAt(
   x: number,
   y: number,
@@ -221,7 +219,7 @@ function pictureAt(
   if (!(image instanceof HTMLImageElement)) {
     return undefined;
   }
-  const rect = renderedImageRect(image);
+  const rect = visibleImageRect(image);
   return rect && rect.width >= MIN_PICTURE_SIZE && rect.height >= MIN_PICTURE_SIZE
     ? { image, rect }
     : undefined;

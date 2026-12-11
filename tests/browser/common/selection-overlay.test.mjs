@@ -3,19 +3,23 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { chromium, firefox } from "@playwright/test";
 import { transformWithOxc } from "vite";
+import { imageRectSource } from "./image-rect-source.mjs";
 
 const contentDir = new URL("../../../src/entrypoints/content/", import.meta.url);
 const pickerSource = await readFile(new URL("image-picker.ts", contentDir), "utf8");
+const rectSource = await imageRectSource();
 const frameSource = await readFile(new URL("frame-images.ts", contentDir), "utf8");
 const selectionSource = await readFile(new URL("selection-overlay.ts", contentDir), "utf8");
 const css = await readFile(new URL("style.css", contentDir), "utf8");
 const { code } = await transformWithOxc(
-  ["const t = (key: string) => key;", pickerSource, frameSource, selectionSource]
+  ["const t = (key: string) => key;", pickerSource, rectSource, frameSource, selectionSource]
     .join("\n")
     .replace(/^import .*;\n/gm, ""),
   "selection-overlay.ts",
 );
 const svg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'/%3E";
+// Twice as wide as tall, so object-fit: contain leaves bars above and below.
+const wideSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'/%3E";
 const whiteSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='10' height='10' fill='white'/%3E%3C/svg%3E";
 
 // Firefox hit-tests against the last painted frame, so a pointer move right
@@ -42,6 +46,7 @@ for (const [name, browserType] of Object.entries({ chromium, firefox })) {
           <div style="position:absolute; left:450px; top:400px; width:100px; height:100px; overflow:hidden">
             <img id="clipped" src="${svg}" style="position:absolute; left:150px; top:0; width:100px; height:100px">
           </div>
+          <img id="letterboxed" src="${wideSvg}" style="position:absolute; left:620px; top:270px; width:160px; height:120px; object-fit:contain">
         </body>
       `);
       await page.addScriptTag({
@@ -105,6 +110,13 @@ for (const [name, browserType] of Object.entries({ chromium, firefox })) {
 
       // Clipped out by its container.
       await page.mouse.move(650, 450);
+      assert.equal(await frame.isVisible(), false);
+
+      // Only the picture is outlined, not the object-fit bars around it,
+      // and a point in the bars is on no image.
+      await page.mouse.move(700, 330);
+      assert.deepEqual(await frame.boundingBox(), { x: 620, y: 290, width: 160, height: 80 });
+      await page.mouse.move(700, 280);
       assert.equal(await frame.isVisible(), false);
 
       // A lightbox hides the page behind its backdrop.

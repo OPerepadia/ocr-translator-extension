@@ -63,6 +63,7 @@ import {
   dispose as disposeOverlay,
   isOverlayable,
   resetOverlayMode,
+  setOverlayClip,
   setOverlaySnapshot,
   setOverlayUiRoot,
   showOverlay,
@@ -87,9 +88,15 @@ import {
 import { getUiAnchor, watchFullscreen, watchUiModal } from "./modal-ui";
 import { languageName } from "./language-picker";
 import { findImageAtPoint } from "./image-picker";
-import { renderedImageRect } from "./image-rect";
+import {
+  cutOffPart,
+  renderedImageRect,
+  visibleImageRect,
+} from "./image-rect";
+import { imageRequestUrl } from "./image-source";
 import { startImageHoverButton } from "./image-hover-button";
 import { answerFrameImageProbe, receiveFrameImage } from "./frame-images";
+import { startPageImages, type PageImages } from "./page-images";
 import "./style.css";
 
 const FIRST_LIVE_READ_DELAY_MS = 250;
@@ -105,6 +112,8 @@ let uiRoot: HTMLElement | undefined;
 // the OCR blocks).
 let lastResult: PipelineResult | undefined;
 let lastRect: Rect | undefined;
+// The part of lastRect the page shows, when it cuts the image off.
+let lastClip: Rect | undefined;
 let lastContextImage: HTMLImageElement | undefined;
 // The captured pixels the overlay paints its region with, and a counter that
 // tells a snapshot still being fetched that its capture has been superseded.
@@ -129,6 +138,8 @@ let live:
       stopWatching: () => void;
     }
   | undefined;
+// "Translate all images", while its overlays are on the page.
+let pageImages: PageImages | undefined;
 
 const contentControls: ContentControls = {
   targetLanguages: [],
@@ -298,7 +309,8 @@ export default defineContentScript({
             await ensureUi();
           }
         },
-        isPaused: () => live !== undefined,
+        // Every large image is already translated while all are.
+        isPaused: () => live !== undefined || pageImages !== undefined,
         onTranslate: (image) =>
           startImageTranslation(() => runImageElementFlow(image)),
       });
@@ -315,6 +327,32 @@ export default defineContentScript({
       }
     });
 
+    // Translates the large images on the page, or retries and picks up new
+    // choices when it already does.
+    const startImages = (): void => {
+      // Live translation reads the screen, where these overlays would be.
+      stopLive();
+      cancelSelectionOverlay();
+      withUi(() => {
+        if (pageImages) {
+          pageImages.restart();
+          return;
+        }
+        if (!uiRoot) {
+          return;
+        }
+        pageImages = startPageImages({
+          uiRoot,
+          onTurnOff: turnOffImages,
+          onClose: () => {
+            pageImages = undefined;
+            syncToolbarMark();
+          },
+        });
+        syncToolbarMark();
+      });
+    };
+
     const handleRuntimeMessage = (
       rawMessage: unknown,
       _sender: unknown,
@@ -324,6 +362,9 @@ export default defineContentScript({
       switch (message?.type) {
         case "PING":
           sendResponse(true);
+          break;
+        case "GET_TOOLBAR_MARK":
+          sendResponse(isBusy());
           break;
         case "START_SELECTION":
           closePopup();
@@ -337,6 +378,12 @@ export default defineContentScript({
           break;
         case "START_IMAGE_TRANSLATION":
           startImageTranslation(() => runImageFlow(message.imageUrl));
+          break;
+        case "START_PAGE_IMAGES":
+          startImages();
+          break;
+        case "STOP_PAGE_IMAGES":
+          pageImages?.close();
           break;
         case "FRAME_IMAGE_AT_POINT":
           receiveFrameImage(message);
@@ -375,7 +422,32 @@ export default defineContentScript({
       return undefined;
     };
     browser.runtime.onMessage.addListener(handleRuntimeMessage);
+
+    // A tab that translates its images automatically keeps doing so on every
+    // page of the site it was turned on for.
+    const startImagesIfOn = (): void => {
+      void sendRequest<boolean>({ type: "GET_PAGE_IMAGES_AUTO" })
+        .then((on) => {
+          if (on) {
+            startImages();
+          } else {
+            pageImages?.close();
+          }
+        })
+        .catch(() => {});
+    };
+    if (window === window.top) {
+      startImagesIfOn();
+      // A page restored by Back or Forward may be out of date.
+      ctx.addEventListener(window, "pageshow", (event) => {
+        if ((event as PageTransitionEvent).persisted) {
+          startImagesIfOn();
+        }
+      });
+    }
+
     ctx.onInvalidated(() => {
+      pageImages?.close();
       stopHoverButton?.();
       stopModalWatch?.();
       stopFullscreenWatch?.();
@@ -396,6 +468,7 @@ export default defineContentScript({
 });
 
 // Navigation and modal dismissal invalidate the content behind the capture.
+// Translated page images stay: they follow the page as it changes.
 function closePageUi(): void {
   selectionGeneration += 1;
   stopLive();
@@ -408,8 +481,16 @@ function closePageUi(): void {
   clearCaptureSnapshot();
   lastResult = undefined;
   lastRect = undefined;
+  lastClip = undefined;
   lastContextImage = undefined;
   pendingText = "";
+}
+
+// The tab stops translating images automatically.
+function turnOffImages(): void {
+  void sendRequest({ type: "SET_PAGE_IMAGES_AUTO", enabled: false }).catch(
+    () => {},
+  );
 }
 
 // Drops the in-flight request and tells the background to abort it.
@@ -501,6 +582,10 @@ function startLive(rect: Rect, textScale: LiveTextScale): void {
   }
   stopLive();
   // The result views are drawn on the page, so they would be read as well.
+  if (pageImages) {
+    pageImages.close();
+    turnOffImages();
+  }
   cancelActiveRequest();
   closePopup({ notify: false });
   closeOverlay();
@@ -509,6 +594,7 @@ function startLive(rect: Rect, textScale: LiveTextScale): void {
   releaseSelectionDim();
   lastResult = undefined;
   lastRect = undefined;
+  lastClip = undefined;
   pendingText = "";
 
   const sessionId = createRequestId();
@@ -624,6 +710,7 @@ function startLive(rect: Rect, textScale: LiveTextScale): void {
       region.dispose();
     },
   };
+  syncToolbarMark();
   startNavigationWatch(closePageUi);
   // The selection overlay is torn down above, but a screenshot can lag a few
   // frames behind the page, and the first read would pick up its hint. Waiting
@@ -682,6 +769,18 @@ function stopLive(): void {
   stopWatching();
   panel.dispose();
   void sendRequest({ type: "LIVE_STOP", sessionId }).catch(() => {});
+  syncToolbarMark();
+}
+
+// Whether this page runs live translation or translates its images.
+function isBusy(): boolean {
+  return live !== undefined || pageImages !== undefined;
+}
+
+// The toolbar icon shows "ON" while the page is busy, so the user can tell it
+// is still working with the popup closed.
+function syncToolbarMark(): void {
+  void sendRequest({ type: "SET_TOOLBAR_MARK", on: isBusy() }).catch(() => {});
 }
 
 function startNewSelection(): void {
@@ -699,7 +798,12 @@ async function runImageFlow(imageUrl: string): Promise<void> {
   startNavigationWatch(closePageUi);
   void sendRequest({ type: "PRELOAD_OCR" }).catch(() => {});
 
-  await runCapture({ imageUrl }, findImageRect(imageUrl));
+  const image = findImage(imageUrl);
+  await runCapture(
+    { imageUrl },
+    image && renderedImageRect(image),
+    image && visibleImageRect(image),
+  );
 }
 
 async function runImageElementFlow(image: HTMLImageElement): Promise<void> {
@@ -712,25 +816,29 @@ function getUiHost(): Element | undefined {
   return root instanceof ShadowRoot ? root.host : undefined;
 }
 
-function findImageRect(imageUrl: string): Rect | undefined {
-  const image =
-    lastContextImage?.isConnected
-      ? lastContextImage
-      : Array.from(document.images).find(
-          (candidate) =>
-            candidate.currentSrc === imageUrl || candidate.src === imageUrl,
-        );
-  return image && renderedImageRect(image);
+function findImage(imageUrl: string): HTMLImageElement | undefined {
+  return lastContextImage?.isConnected
+    ? lastContextImage
+    : Array.from(document.images).find(
+        (candidate) =>
+          candidate.currentSrc === imageUrl || candidate.src === imageUrl,
+      );
 }
 
+// `imageRect` is where the image draws its picture, and `visibleRect` the part
+// of it the page shows; both in viewport coordinates.
 async function runCapture(
   source: OcrImageSource,
   imageRect?: Rect,
+  visibleRect?: Rect,
 ): Promise<void> {
   const generation = selectionGeneration;
   closeRegionOutline();
   const viewportRect = imageRect ?? ("rect" in source ? source.rect : undefined);
   lastRect = viewportRect ? toPageRect(viewportRect) : undefined;
+  const cut = imageRect && cutOffPart(imageRect, visibleRect);
+  lastClip = cut && toPageRect(cut);
+  setOverlayClip(lastClip);
   lastResult = undefined;
   setOverlayAvailable(false);
   closeOverlay();
@@ -770,16 +878,8 @@ async function runCapture(
   await requestRunner.run({
     request: async (requestId) => {
       let requestSource = source;
-      if ("imageUrl" in source && /^(blob|file):/.test(source.imageUrl)) {
-        // The background cannot fetch a blob URL owned by this frame, nor a
-        // file URL in Firefox. Chrome's content scripts can't fetch file URLs,
-        // but its background can, so those go through as they are.
-        const imageUrl = await readAsDataUrl(source.imageUrl).catch((error) => {
-          if (source.imageUrl.startsWith("file:")) {
-            return source.imageUrl;
-          }
-          throw error;
-        });
+      if ("imageUrl" in source) {
+        const imageUrl = await imageRequestUrl(source.imageUrl);
         if (requestRunner.activeRequestId !== requestId) {
           throw new DOMException("Request cancelled", "AbortError");
         }
@@ -835,7 +935,11 @@ async function captureImageInstead(
   const viewport = { width: window.innerWidth, height: window.innerHeight };
   const rect =
     window === window.top
-      ? screenshotFallbackRect(loadError, findImageRect(imageUrl), viewport)
+      ? screenshotFallbackRect(
+          loadError,
+          visibleImage(findImage(imageUrl)),
+          viewport,
+        )
       : undefined;
   if (!rect) {
     throw loadError;
@@ -853,7 +957,10 @@ async function captureImageInstead(
   if (requestRunner.activeRequestId !== requestId) {
     throw new DOMException("Request cancelled", "AbortError");
   }
+  // The screenshot holds only what was on show, so there is nothing to clip.
   lastRect = toPageRect(rect);
+  lastClip = undefined;
+  setOverlayClip(undefined);
   return sendRequest<PipelineResult>({
     type: "OCR_TRANSLATE_REQUEST",
     requestId,
@@ -862,21 +969,14 @@ async function captureImageInstead(
   });
 }
 
+function visibleImage(image: HTMLImageElement | undefined): Rect | undefined {
+  return image && visibleImageRect(image);
+}
+
 function nextPaint(): Promise<void> {
   return new Promise((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
   );
-}
-
-async function readAsDataUrl(url: string): Promise<string> {
-  const blob = await (await fetch(url)).blob();
-  return new Promise<string>((resolve, reject) => {
-    // FileReader also handles Firefox's page-owned Blob wrappers.
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
 }
 
 // Render a settled result in the right view: the overlay when overlay mode is
@@ -1095,7 +1195,7 @@ function switchToPanel(): void {
 
 function syncPanelRegionOutline(): void {
   if (activeView === "panel" && uiRoot && lastRect) {
-    showRegionOutline(uiRoot, lastRect);
+    showRegionOutline(uiRoot, lastClip ?? lastRect);
   } else {
     closeRegionOutline();
   }

@@ -90,9 +90,18 @@ test("the popup switches the OCR model and drops unreadable languages", async ()
     await expect(model).toHaveValue("paddle");
     await expect(language).toHaveValue("ru");
 
-    await popup.getByRole("button", { name: /PP-OCRv6 \/ v5/ }).click();
-    await popup.getByRole("option", { name: "PP-OCRv6 Manga" }).click();
+    // The row opens its choices below it and closes after a pick.
+    const modelRow = popup.locator('[aria-controls="ocr-provider-choices"]');
+    await expect(modelRow).toContainText("PP-OCRv6 / v5");
+    await modelRow.click();
+    await expect(modelRow).toHaveAttribute("aria-expanded", "true");
+    await popup
+      .locator("#ocr-provider-choices")
+      .getByText("PP-OCRv6 Manga", { exact: true })
+      .click();
 
+    await expect(modelRow).toHaveAttribute("aria-expanded", "false");
+    await expect(modelRow).toContainText("PP-OCRv6 Manga");
     await expect(model).toHaveValue("paddle-manga");
     await expect(language).toHaveValue("auto");
     const offered = await language
@@ -131,6 +140,8 @@ test("the popup's display mode control saves the chosen mode", async () => {
     });
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${new URL(worker.url()).host}/popup.html`);
+    // Display mode sits in the collapsed part of the card.
+    await popup.getByRole("button", { name: "More settings" }).click();
     const panel = popup.getByRole("radio", { name: "Panel" });
     await expect(popup.getByRole("radio", { name: "Overlay" })).toBeChecked();
 

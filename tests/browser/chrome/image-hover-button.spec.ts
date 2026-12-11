@@ -67,7 +67,7 @@ test("translates a large image from its hover button", async () => {
         contentType: "text/html",
         body: `<!doctype html><body style="margin:0; background:#fff">
           <img id="sample" src="${IMAGE_URL}"
-            style="position:absolute; left:40px; top:50px; width:400px; height:200px">
+            style="position:absolute; left:40px; top:50px; width:400px; height:260px">
           <img id="icon" src="${IMAGE_URL}"
             style="position:absolute; left:600px; top:50px; width:100px; height:100px">
         </body>`,
@@ -138,7 +138,10 @@ test("the popup toggle shows and changes the image button setting", async () => 
 
     const popup = await context.newPage();
     await popup.goto(popupUrl);
-    const toggle = popup.getByLabel("Show a translate button on images");
+    const toggle = popup.getByLabel("Show translate button on images");
+    // The switch sits in the collapsed part of the card. It stays open after reloads.
+    await expect(toggle).toBeHidden();
+    await popup.getByRole("button", { name: "More settings" }).click();
     await expect(toggle).not.toBeChecked();
 
     await toggle.check();
@@ -210,7 +213,7 @@ test("hovering an image in a dialog keeps an open result in place", async () => 
         contentType: "text/html",
         body: `<!doctype html><body style="margin:0; background:#fff">
           <img id="sample" src="${IMAGE_URL}"
-            style="position:absolute; left:40px; top:50px; width:400px; height:200px">
+            style="position:absolute; left:40px; top:50px; width:400px; height:260px">
           <dialog id="lightbox" style="width:500px; height:300px; padding:0; border:0">
             <img id="big" src="${IMAGE_URL}" style="width:500px; height:250px">
           </dialog>

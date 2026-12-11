@@ -49,6 +49,8 @@ interface OverlayPopoverState {
 
 interface OverlayPopoverOptions {
   container: HTMLElement;
+  /** Element id, unique on the page. Defaults to OVERLAY_POPOVER_ID. */
+  id?: string;
   speechOwner: string;
   getState(): OverlayPopoverState;
   beginSelection(): void;
@@ -260,7 +262,7 @@ export function createOverlayPopover(
     }
     const el = document.createElement("div");
     el.className = "ocr-translate-overlay-popover";
-    el.id = OVERLAY_POPOVER_ID;
+    el.id = options.id ?? OVERLAY_POPOVER_ID;
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-label", t("overlayRecognizedAndTranslatedText"));
     el.addEventListener("pointerdown", options.beginSelection);

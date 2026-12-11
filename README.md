@@ -27,6 +27,7 @@ Text recognition runs locally in your browser. Translation uses Google Translate
 
 - Select any area of a web page and translate it in place.
 - Translate an image directly from the context menu.
+- Translate the images on a page as you scroll through it.
 - Translate a screen area live, such as hardcoded video subtitles.
 - Run OCR locally in your browser with bundled [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) models.
 - Wide language support with automatic script detection. See [supported languages](#text-recognition).
@@ -44,14 +45,16 @@ Text recognition runs locally in your browser. Translation uses Google Translate
 
 You can also right-click an image and choose **Translate this image**.
 
-To translate images with one click, enable **Show a translate button on images** in the popup or the extension settings. A button then appears in the corner of an image when you hover over it.
+To translate images with one click, enable **Show translate button on images** in the popup or the extension settings. A button then appears in the corner of an image when you hover over it.
+
+To translate all images on a page, turn on **Translate all images** in the popup. It translates the images on screen and a few more ahead, and more as you scroll. A bar in the corner shows the progress and lets you change the source language, target language or provider for all images, switch between the translation and the original (or press `Shift`), or stop and remove the translations. You can drag the bar elsewhere; it stays where you put it.
 
 Keyboard shortcuts:
 
 - Chrome: `Ctrl+Shift+F` by default.
 - Firefox: no default, because Firefox 159+ reserves it for the add-ons manager.
 
-You can set or change a shortcut in the extension settings.
+You can set or change shortcuts in the extension settings.
 
 To move or resize the area before recognition starts, enable **Adjust selection before recognition** in settings.
 

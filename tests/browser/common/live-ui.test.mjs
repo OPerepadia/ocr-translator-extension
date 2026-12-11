@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { chromium, firefox } from "@playwright/test";
 import { transformWithOxc } from "vite";
+import { imageRectSource } from "./image-rect-source.mjs";
 
 const contentDir = new URL("../../../src/entrypoints/content/", import.meta.url);
 const css = await readFile(new URL("style.css", contentDir), "utf8");
@@ -39,9 +40,10 @@ const fullscreenPanelCode = await compile(
 const selectionCode = await compile(
   ["image-picker.ts", "frame-images.ts", "selection-overlay.ts"],
   "selection",
+  [await imageRectSource()],
 );
 const regionCode = await compile(
-  ["image-picker.ts", "overlay-layout.ts", "live-region.ts"],
+  ["image-picker.ts", "overlay-layout.ts", "image-rect.ts", "live-region.ts"],
   "live-region",
 );
 

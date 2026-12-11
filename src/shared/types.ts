@@ -24,6 +24,16 @@ export interface Viewport {
   height: number;
 }
 
+/** A place in the window kept by its nearest corner: `x` is the distance from
+ * the right edge when `right` is true, else from the left edge; `y` likewise
+ * from the bottom or the top. It stays by that corner as the window resizes. */
+export interface CornerPosition {
+  right: boolean;
+  bottom: boolean;
+  x: number;
+  y: number;
+}
+
 /**
  * An image encoded for message passing. Runtime messages are serialized as
  * JSON, which drops Blobs and ArrayBuffers, so the pixels travel as base64.

@@ -6,12 +6,14 @@ import {
   getDisplayMode,
   getAdjustSelection,
   getImageHoverButton,
+  getPageBarPosition,
   getUiLocale,
   setUiLocale,
   UI_LOCALES,
   setDisplayMode,
   setDefaultOverlayMode,
   setImageHoverButton,
+  setPageBarPosition,
   watchImageHoverButton,
 } from "./storage";
 
@@ -213,5 +215,41 @@ describe("image hover button setting", () => {
       stop();
       expect(removeListener).toHaveBeenCalledWith(addListener.mock.calls[0][0]);
     });
+  });
+});
+
+describe("page bar position", () => {
+  it("reads a saved position", async () => {
+    const saved = { right: false, bottom: true, x: 24, y: 16 };
+    stubStorage({ pageBarPosition: saved });
+    await expect(getPageBarPosition()).resolves.toEqual(saved);
+  });
+
+  it.each([
+    undefined,
+    null,
+    "bottom-left",
+    { right: "yes", bottom: true, x: 0, y: 0 },
+    { right: true, bottom: true, x: -1, y: 0 },
+    { right: true, bottom: true, x: 0, y: Number.NaN },
+    { right: true, bottom: true, x: 0 },
+  ])("ignores %j", async (pageBarPosition) => {
+    stubStorage({ pageBarPosition });
+    await expect(getPageBarPosition()).resolves.toBeUndefined();
+  });
+
+  it("is unknown when storage cannot be read", async () => {
+    vi.stubGlobal("browser", {
+      storage: { local: { get: vi.fn().mockRejectedValue(new Error("Unavailable")) } },
+    });
+    await expect(getPageBarPosition()).resolves.toBeUndefined();
+  });
+
+  it("writes only its own key", async () => {
+    const set = vi.fn(async () => {});
+    vi.stubGlobal("browser", { storage: { local: { set } } });
+    const position = { right: true, bottom: false, x: 8, y: 8 };
+    await setPageBarPosition(position);
+    expect(set).toHaveBeenCalledWith({ pageBarPosition: position });
   });
 });

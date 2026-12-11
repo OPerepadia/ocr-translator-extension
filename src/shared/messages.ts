@@ -155,11 +155,64 @@ export type BackgroundRequest =
       text: string;
       context: TranslationContextLine[];
     }
+  // Content (top frame) -> background: the page started or stopped live
+  // translation or translating its images. Shows or clears the toolbar mark.
+  | {
+      type: "SET_TOOLBAR_MARK";
+      on: boolean;
+    }
   // Content -> background: live translation ended; forget its last frame and
   // model.
   | {
       type: "LIVE_STOP";
       sessionId: string;
+    }
+  // Content -> background: read and translate one image for "translate all
+  // images". Uses the saved settings, except for the source language picked in
+  // the bar and a model picked for this image after an error. Saves nothing.
+  // The response resolves to a PageImageResponse.
+  | {
+      type: "PAGE_IMAGE_REQUEST";
+      requestId: string;
+      imageUrl: string;
+      /** The CSS size the image is shown at. Sets the snapshot's resolution. */
+      displaySize: { width: number; height: number };
+      sourceLang?: LangCode | "auto";
+      ocrProviderId?: string;
+    }
+  // Content -> background: translate the text of a page image again, after the
+  // target language or provider changed or the text was corrected. `sourceLang`
+  // and `ocrProviderId` are what the image was read with. Saves nothing. The
+  // response resolves to a PipelineResult.
+  | {
+      type: "PAGE_IMAGE_TRANSLATE_REQUEST";
+      requestId: string;
+      text: string;
+      sourceLang: LangCode | "auto";
+      ocrProviderId?: string;
+    }
+  // Content -> background: save the source language, target language or
+  // translation provider picked for all page images. The background may adjust
+  // the choice, so the page reads the settings again afterwards.
+  | {
+      type: "SAVE_TRANSLATION_CHOICE";
+      sourceLang?: LangCode | "auto";
+      targetLang?: LangCode;
+      providerId?: string;
+    }
+  // Content or popup -> background: whether a tab translates its images
+  // automatically. The content script leaves out `tabId` to ask about its own
+  // tab. The response resolves to a boolean.
+  | {
+      type: "GET_PAGE_IMAGES_AUTO";
+      tabId?: number;
+    }
+  // Content or popup -> background: turn "Translate all images" on or off for
+  // a tab, and start or stop it there. Without `tabId`, the sender's tab.
+  | {
+      type: "SET_PAGE_IMAGES_AUTO";
+      tabId?: number;
+      enabled: boolean;
     }
   // Content -> background: abort the in-flight pipeline
   // so an abandoned recognition stops occupying the single OCR worker.
@@ -177,6 +230,11 @@ export type ContentMessage =
   | {
       type: "PING";
     }
+  // Background -> content (top frame): whether the page runs live translation
+  // or translates its images. Resolves to a boolean.
+  | {
+      type: "GET_TOOLBAR_MARK";
+    }
   // Popup or shortcut -> content (top frame): pick a screen region to
   // translate continuously.
   | {
@@ -185,6 +243,15 @@ export type ContentMessage =
   | {
       type: "START_IMAGE_TRANSLATION";
       imageUrl: string;
+    }
+  // Background -> content (top frame): translate the large images on the page.
+  | {
+      type: "START_PAGE_IMAGES";
+    }
+  // Background -> content (top frame): stop translating images and remove the
+  // translations.
+  | {
+      type: "STOP_PAGE_IMAGES";
     }
   // Background -> content tab: which pipeline step is running, so the loading
   // popup can show the current status (recognizing, translating, …).
@@ -224,6 +291,15 @@ export interface OcrSourceLanguagesResponse {
 export interface TranslationProvidersResponse {
   providers: Array<{ id: string }>;
   currentId: string;
+}
+
+export interface PageImageResponse {
+  result: PipelineResult;
+  /** The OCR source language and model the image was read with. */
+  sourceLang: string;
+  ocrProviderId: string;
+  /** The image at its shown size, to color the cards. Absent without text. */
+  snapshot?: EncodedImage;
 }
 
 export interface CaptureSnapshotResponse {
