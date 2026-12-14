@@ -260,7 +260,8 @@ async function openOptionsSection(section: "translation"): Promise<void> {
       active: true,
       url: targetUrl,
     });
-    await browser.windows.update(existing.windowId, { focused: true });
+    // Firefox for Android has no windows API.
+    await browser.windows?.update(existing.windowId, { focused: true });
     return;
   }
 
