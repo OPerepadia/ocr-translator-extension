@@ -362,6 +362,9 @@
   "popupCouldNotSaveSettings": {
     "message": "无法保存设置。"
   },
+  "popupLlmEndpointMissing": {
+    "message": "请在设置中填写 LLM 端点 URL。"
+  },
   "popupLocalFilePermission": {
     "message": "此扩展需要访问本地文件的权限。请在附加组件设置中选择“权限和数据”，启用“访问您计算机上的本地文件”，然后重新加载此文件。"
   },

@@ -30,6 +30,7 @@ import {
   setImageHoverButton,
   setUiLocale,
   normalizeUiLocale,
+  watchSettings,
 } from "@/shared/storage";
 import {
   initializeI18n,
@@ -69,6 +70,18 @@ async function initOptions(): Promise<void> {
   const locale = await initializeI18n();
   localizeMarkedElements();
   const settings = await settingsRepository.get();
+  // The settings this page last loaded or saved.
+  let shownSettings = JSON.stringify(settings);
+  // The popup or a page panel may change settings while this page is open.
+  // Reload then, so the form shows them and a save here doesn't undo them.
+  watchSettings(() => {
+    void queueSave(async () => {
+      const current = await settingsRepository.get().catch(() => undefined);
+      if (current && JSON.stringify(current) !== shownSettings) {
+        location.reload();
+      }
+    });
+  });
   const elements = getOptionsElements();
   elements.uiLocaleSelect.value = locale;
   elements.uiLocaleSelect.addEventListener("change", () => {
@@ -330,6 +343,7 @@ async function initOptions(): Promise<void> {
           },
         };
         await settingsRepository.set(nextSettings);
+        shownSettings = JSON.stringify(nextSettings);
       });
       showStatus(t("commonSaved"));
     } catch (error) {
@@ -465,6 +479,7 @@ async function loadLlmModels(elements: OptionsElements): Promise<void> {
     const models = await fetchAvailableModels({
       baseUrl,
       apiKey: elements.llmApiKeyInput.value.trim() || undefined,
+      removeOriginHeader: elements.llmRemoveOriginHeaderInput.checked,
     });
     fillLlmModelSelect(
       elements.llmModelSelect,

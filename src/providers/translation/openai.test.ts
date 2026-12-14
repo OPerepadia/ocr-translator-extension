@@ -5,6 +5,7 @@ import {
   extractTranslations,
   fetchAvailableModels,
   languageLabel,
+  probeLlmEndpoint,
   stripCodeFence,
   stripThinking,
   testLlmConnection,
@@ -796,6 +797,36 @@ describe("fetchAvailableModels", () => {
       fetchAvailableModels({ baseUrl: "not a url at all", fetchImpl }),
     ).rejects.toThrow(/not a valid absolute URL/);
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe("probeLlmEndpoint", () => {
+  it("removes Origin when configured, like translation requests", async () => {
+    const updateSessionRules = vi.fn(
+      async (_options: {
+        addRules?: Array<{ action?: unknown }>;
+        removeRuleIds?: number[];
+      }) => undefined,
+    );
+    vi.stubGlobal("browser", {
+      runtime: { getURL: () => "chrome-extension://extension-id/" },
+      declarativeNetRequest: { updateSessionRules },
+    });
+    const fetchImpl = vi.fn(async () => ({ ok: true, status: 200 }));
+
+    const answer = await probeLlmEndpoint({
+      baseUrl: "http://localhost:11434/v1",
+      removeOriginHeader: true,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    expect(answer).toEqual({ status: 200 });
+    expect(
+      updateSessionRules.mock.calls[0]?.[0].addRules?.[0]?.action,
+    ).toEqual({
+      type: "modifyHeaders",
+      requestHeaders: [{ header: "Origin", operation: "remove" }],
+    });
   });
 });
 

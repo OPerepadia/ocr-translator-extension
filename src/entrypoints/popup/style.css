@@ -14,6 +14,8 @@
   --focus-ring: rgba(62, 123, 214, 0.24);
   --danger: #b91c1c;
   --danger-bg: #fef2f2;
+  /* Same as the Settings page. */
+  --warning: #a16207;
   --control-bg: #ffffff;
   --hover-bg: rgba(33, 32, 28, 0.06);
   /* A tint on the white page looks beige, so the light card uses only its border. */
@@ -41,6 +43,7 @@
     --focus-ring: rgba(91, 147, 232, 0.3);
     --danger: #fca5a5;
     --danger-bg: rgba(127, 29, 29, 0.28);
+    --warning: #fbbf24;
     --control-bg: #20252a;
     --hover-bg: rgba(231, 237, 242, 0.08);
     --card-bg: #1c2024;
@@ -351,6 +354,38 @@ label.settings-row:has(.switch) {
 
 .settings-choice:has(input:checked) {
   font-weight: 500;
+}
+
+/* Under the provider row: what the provider still needs. */
+.provider-setup {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 8px 8px 12px;
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.provider-setup-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--warning);
+}
+
+.provider-setup-icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.provider-setup-text {
+  flex: 1;
+  min-width: 0;
+  /* Long endpoint URLs break anywhere instead of widening the popup. */
+  overflow-wrap: anywhere;
 }
 
 .segmented {

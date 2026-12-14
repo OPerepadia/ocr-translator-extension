@@ -234,12 +234,8 @@ async function requestChatCompletion(args: ChatCompletionArgs): Promise<string> 
   }
 
   if (!response.ok) {
-    const detail = extractApiErrorMessage(raw);
     throw new RemoteTranslationError(
-      t(
-        "errorLlmRequest",
-        `${response.status}${detail ? `: ${detail}` : ""}`,
-      ),
+      t("errorLlmRequest", httpErrorDetail(response.status, raw)),
     );
   }
 
@@ -366,45 +362,22 @@ const MODELS_TIMEOUT_MS = 10_000;
  * plain Error with a user-facing message — this is a settings-page helper, not
  * a pipeline path, so it doesn't use RemoteTranslationError.
  */
-export async function fetchAvailableModels(args: {
-  baseUrl: string;
-  apiKey?: string;
-  /** Defaults to globalThis.fetch; injectable for tests. */
-  fetchImpl?: typeof fetch;
-  timeoutMs?: number;
-}): Promise<string[]> {
-  const fetchImpl = args.fetchImpl ?? globalThis.fetch.bind(globalThis);
+export async function fetchAvailableModels(
+  args: ModelListRequest,
+): Promise<string[]> {
   const urlProblem = baseUrlProblem(args.baseUrl);
   if (urlProblem) {
     throw new Error(urlProblem);
   }
-  const url = `${args.baseUrl.replace(/\/+$/, "")}/models`;
-
-  const headers: Record<string, string> = {};
-  if (args.apiKey) {
-    headers.Authorization = `Bearer ${args.apiKey}`;
-  }
-
   let response: Response;
   try {
-    response = await fetchImpl(url, {
-      headers,
-      credentials: "omit",
-      signal: AbortSignal.timeout(args.timeoutMs ?? MODELS_TIMEOUT_MS),
-    });
+    response = await requestModelList(args);
   } catch (error) {
     throw new Error(t("errorEndpointUnreachable", describeError(error)));
   }
-
   const raw = await response.text();
   if (!response.ok) {
-    const detail = extractApiErrorMessage(raw);
-    throw new Error(
-      t(
-        "errorEndpointHttp",
-        `${response.status}${detail ? `: ${detail}` : ""}`,
-      ),
-    );
+    throw new Error(t("errorEndpointHttp", httpErrorDetail(response.status, raw)));
   }
 
   let data: unknown;
@@ -437,6 +410,57 @@ export async function fetchAvailableModels(args: {
     }
   }
   return [...ids].sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * Asks for the model list, which needs no model name, to see if the server
+ * answers. Returns the HTTP status, and for an error also the server's reason.
+ * Throws when the server can't be reached.
+ */
+export async function probeLlmEndpoint(
+  args: ModelListRequest,
+): Promise<{ status: number; detail?: string }> {
+  const response = await requestModelList(args);
+  if (response.ok) {
+    // Only the status matters, so skip downloading the list.
+    void response.body?.cancel().catch(() => {});
+    return { status: response.status };
+  }
+  const raw = await response.text().catch(() => "");
+  return { status: response.status, detail: httpErrorDetail(response.status, raw) };
+}
+
+interface ModelListRequest {
+  baseUrl: string;
+  apiKey?: string;
+  removeOriginHeader?: boolean;
+  /** Defaults to globalThis.fetch; injectable for tests. */
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+}
+
+// GET {baseUrl}/models. Throws the fetch error when there is no answer.
+async function requestModelList(args: ModelListRequest): Promise<Response> {
+  const fetchImpl = args.fetchImpl ?? globalThis.fetch.bind(globalThis);
+  const url = `${args.baseUrl.replace(/\/+$/, "")}/models`;
+  const headers: Record<string, string> = {};
+  if (args.apiKey) {
+    headers.Authorization = `Bearer ${args.apiKey}`;
+  }
+  const init: RequestInit = {
+    headers,
+    credentials: "omit",
+    signal: AbortSignal.timeout(args.timeoutMs ?? MODELS_TIMEOUT_MS),
+  };
+  // Same as translation requests, so servers that block extensions answer.
+  return args.removeOriginHeader
+    ? fetchWithModifiedHeaders(
+        url,
+        init,
+        [{ header: "Origin", operation: "remove" }],
+        fetchImpl,
+      )
+    : fetchImpl(url, init);
 }
 
 export async function testLlmConnection(args: {
@@ -671,6 +695,12 @@ function describeError(error: unknown): string {
 
 /** Pull the human-readable message out of an API error body, if there is one.
  * OpenAI-compatible servers use {"error": {"message": ...}} or {"error": ...}. */
+// "401" or "401: Invalid API Key", for the HTTP error messages.
+function httpErrorDetail(status: number, raw: string): string {
+  const detail = extractApiErrorMessage(raw);
+  return `${status}${detail ? `: ${detail}` : ""}`;
+}
+
 function extractApiErrorMessage(raw: string): string | undefined {
   try {
     const data = JSON.parse(raw) as { error?: unknown };

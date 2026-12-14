@@ -9,6 +9,10 @@ import {
   translationTargetLanguages,
 } from "@/providers/translation/target-languages";
 import {
+  checkProviderSetup,
+  type ProviderSetupProblem,
+} from "@/providers/translation/setup-check";
+import {
   isActivationPageSupported,
   isContentScriptUnavailableError,
   isTabActivatable,
@@ -43,6 +47,7 @@ import {
   SELECT_AREA_ICON,
   SETTINGS_ICON,
   TRANSLATE_ICON,
+  WARNING_ICON,
 } from "@/entrypoints/content/icons";
 import { languageName } from "@/entrypoints/content/language-picker";
 import { fillChoicesFromSelect, initChoiceGroups, part } from "./choice-group";
@@ -118,12 +123,17 @@ async function initPopup(): Promise<void> {
     }
     choiceGroups.refresh();
     elements.imageHoverButton.checked = imageHoverButton;
+    const checkProvider = initProviderSetup();
+    checkProvider(settings);
 
     elements.controls.addEventListener("change", (event) => {
       // The switch belongs to the tab, not to the settings.
       if (event.target === elements.translateAllImages) {
         return;
       }
+      const providerChanged =
+        elements.translationProvider.value !==
+        currentSettings.translation.providerId;
       const ocrProviderId = elements.ocrProvider.value;
       if (ocrProviderId !== currentSettings.ocr.providerId) {
         // Keep the language when the new model can read it.
@@ -158,6 +168,9 @@ async function initPopup(): Promise<void> {
         },
       };
       queuePopupSave(elements);
+      if (providerChanged) {
+        checkProvider(currentSettings);
+      }
     });
 
     elements.selectArea.addEventListener("click", () => {
@@ -375,6 +388,43 @@ async function openSettings(elements: PopupElements): Promise<void> {
 
   await browser.runtime.openOptionsPage();
   window.close();
+}
+
+// A warning under the provider row when the chosen provider's setup has a
+// problem, such as a missing key. Returns a function that checks again.
+function initProviderSetup(): (settings: Settings) => void {
+  const box = requiredElement("provider-setup", HTMLElement);
+  const text = part(box, ".provider-setup-text", HTMLElement);
+  part(box, ".provider-setup-icon", HTMLElement).innerHTML = WARNING_ICON;
+  let checkId = 0;
+  return (settings) => {
+    // Only the latest check may show, as the LLM check waits for the server.
+    const id = ++checkId;
+    box.hidden = true;
+    void checkProviderSetup(settings.translation).then(
+      (problem) => {
+        if (id !== checkId) {
+          return;
+        }
+        text.textContent = problem ? providerSetupMessage(problem) : "";
+        box.hidden = !problem;
+      },
+      () => {},
+    );
+  };
+}
+
+function providerSetupMessage(problem: ProviderSetupProblem): string {
+  switch (problem.kind) {
+    case "deepl-key":
+      return t("errorDeepLKeyRequired");
+    case "llm-endpoint":
+      return t("popupLlmEndpointMissing");
+    case "llm-unreachable":
+      return t("errorLlmUnreachable", problem.detail);
+    case "llm-rejected":
+      return t("errorLlmRequest", problem.detail);
+  }
 }
 
 function showSettingsSaveError(): void {

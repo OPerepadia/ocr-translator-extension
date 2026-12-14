@@ -362,6 +362,9 @@
   "popupCouldNotSaveSettings": {
     "message": "設定を保存できませんでした。"
   },
+  "popupLlmEndpointMissing": {
+    "message": "設定でLLMのエンドポイントURLを指定してください。"
+  },
   "popupLocalFilePermission": {
     "message": "この拡張機能にはローカルファイルへのアクセス許可が必要です。アドオンの設定で「権限とデータ」を選択し、コンピューター上のローカルファイルへのアクセスを許可してから、このファイルを再読み込みしてください。"
   },

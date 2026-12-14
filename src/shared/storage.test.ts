@@ -15,6 +15,7 @@ import {
   setImageHoverButton,
   setPageBarPosition,
   watchImageHoverButton,
+  watchSettings,
 } from "./storage";
 
 afterEach(() => {
@@ -214,6 +215,19 @@ describe("image hover button setting", () => {
       const stop = watchImageHoverButton(vi.fn());
       stop();
       expect(removeListener).toHaveBeenCalledWith(addListener.mock.calls[0][0]);
+    });
+
+    it("reports only local settings changes", () => {
+      const { addListener } = stubChangeEvents();
+      const listener = vi.fn();
+      watchSettings(listener);
+      const onChanged = addListener.mock.calls[0][0];
+
+      onChanged({ displayMode: { newValue: "panel" } }, "local");
+      onChanged({ settings: { newValue: {} } }, "sync");
+      expect(listener).not.toHaveBeenCalled();
+      onChanged({ settings: { newValue: {} } }, "local");
+      expect(listener).toHaveBeenCalledTimes(1);
     });
   });
 });

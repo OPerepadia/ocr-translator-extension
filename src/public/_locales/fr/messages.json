@@ -362,6 +362,9 @@
   "popupCouldNotSaveSettings": {
     "message": "Impossible d’enregistrer les paramètres."
   },
+  "popupLlmEndpointMissing": {
+    "message": "Indiquez l’URL du point de terminaison LLM dans les paramètres."
+  },
   "popupLocalFilePermission": {
     "message": "Cette extension a besoin d’une autorisation pour accéder aux fichiers locaux. Dans les paramètres de l’extension, sélectionnez « Autorisations et données » et activez « Accéder aux fichiers présents sur votre ordinateur », puis rechargez ce fichier."
   },

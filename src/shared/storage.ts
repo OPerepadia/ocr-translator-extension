@@ -215,6 +215,21 @@ export const defaultSettings: Settings = {
   },
 };
 
+// Calls `listener` when the saved settings change. Returns a function that
+// stops it.
+export function watchSettings(listener: () => void): () => void {
+  const handleChange = (
+    changes: Record<string, unknown>,
+    area: string,
+  ): void => {
+    if (area === "local" && SETTINGS_KEY in changes) {
+      listener();
+    }
+  };
+  browser.storage.onChanged.addListener(handleChange);
+  return () => browser.storage.onChanged.removeListener(handleChange);
+}
+
 export interface SettingsRepository {
   get(): Promise<Settings>;
   set(settings: Settings): Promise<void>;

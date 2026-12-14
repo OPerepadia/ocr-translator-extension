@@ -362,6 +362,9 @@
   "popupCouldNotSaveSettings": {
     "message": "No se pudo guardar la configuración."
   },
+  "popupLlmEndpointMissing": {
+    "message": "Indica la URL del endpoint del LLM en la configuración."
+  },
   "popupLocalFilePermission": {
     "message": "Esta extensión necesita permiso para acceder a los archivos locales. En la configuración de la extensión, selecciona «Permisos y datos» y activa «Acceder a archivos locales en su ordenador». Después, vuelve a cargar este archivo."
   },

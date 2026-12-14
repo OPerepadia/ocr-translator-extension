@@ -17,7 +17,14 @@ test("saves DeepL plan and key and refreshes the cached provider when settings c
     const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");
     const extensionUrl = `chrome-extension://${new URL(worker.url()).host}`;
     await worker.evaluate(async () => {
-      await chrome.storage.local.set({ uiLocale: "en" });
+      // A non-English target, so the English sample text is always translated.
+      await chrome.storage.local.set({
+        uiLocale: "en",
+        settings: {
+          ocr: { providerId: "paddle", sourceLang: "auto" },
+          translation: { providerId: "google", targetLang: "uk" },
+        },
+      });
       const originalFetch = globalThis.fetch;
       globalThis.fetch = async (url, init) => {
         if (String(url).includes("deepl.com/v2/translate")) {
@@ -66,9 +73,11 @@ test("saves DeepL plan and key and refreshes the cached provider when settings c
     await expect(keyStatus).toHaveText(en.errorDeepLAuth.message);
     await expect(keyStatus).toHaveClass(/is-error/);
     expect(usageRequests).toContain("api-free.deepl.com|DeepL-Auth-Key fictional-key");
+    // Keep the saved target language: a new one would reload this page.
     const translate = () => options.evaluate(async () => chrome.runtime.sendMessage({
       type: "RETRANSLATE_REQUEST", requestId: crypto.randomUUID(),
-      text: "Sample text for translation", targetLang: "uk",
+      text: "Sample text for translation",
+      targetLang: ((await chrome.storage.local.get("settings")).settings as Settings).translation.targetLang,
     }));
     expect((await translate()).value.translation.text).toBe("api-free.deepl.com|DeepL-Auth-Key fictional-key");
     await plan.selectOption("pro");
