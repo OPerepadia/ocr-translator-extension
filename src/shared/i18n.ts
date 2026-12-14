@@ -1,6 +1,10 @@
 import { browser } from "wxt/browser";
 import en from "../public/_locales/en/messages.json";
+import es from "../public/_locales/es/messages.json";
+import fr from "../public/_locales/fr/messages.json";
+import pt_BR from "../public/_locales/pt_BR/messages.json";
 import ja from "../public/_locales/ja/messages.json";
+import ko from "../public/_locales/ko/messages.json";
 import zh_CN from "../public/_locales/zh_CN/messages.json";
 import ru from "../public/_locales/ru/messages.json";
 import uk from "../public/_locales/uk/messages.json";
@@ -9,7 +13,11 @@ import { getUiLocale, normalizeUiLocale, type UiLocale } from "./storage";
 type MessageCatalog = Record<string, { message: string }>;
 const catalogs: Record<Exclude<UiLocale, "auto">, MessageCatalog> = {
   en,
+  es,
+  fr,
+  pt_BR,
   ja,
+  ko,
   zh_CN,
   ru,
   uk,

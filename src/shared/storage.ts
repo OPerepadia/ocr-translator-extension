@@ -3,7 +3,17 @@ import type { CornerPosition, OverlayMode, Settings } from "./types";
 
 const SETTINGS_KEY = "settings";
 
-export const UI_LOCALES = ["en", "ja", "zh_CN", "ru", "uk"] as const;
+export const UI_LOCALES = [
+  "en",
+  "es",
+  "fr",
+  "pt_BR",
+  "ja",
+  "ko",
+  "zh_CN",
+  "ru",
+  "uk",
+] as const;
 export type UiLocale = "auto" | (typeof UI_LOCALES)[number];
 
 export function normalizeUiLocale(value: unknown): UiLocale {

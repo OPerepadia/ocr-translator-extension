@@ -1,0 +1,647 @@
+{
+  "extensionName": {
+    "message": "Screen OCR Translator"
+  },
+  "extensionDescription": {
+    "message": "Reconnaissez et traduisez le texte des images ou de n’importe quelle zone d’une page web grâce à l’OCR local."
+  },
+  "commandTranslateScreenRegion": {
+    "message": "Traduire une zone ou une image"
+  },
+  "commandTranslateScreenRegionLive": {
+    "message": "Traduction en direct"
+  },
+  "commandTranslateAllImages": {
+    "message": "Traduire toutes les images"
+  },
+  "contextTranslateScreenRegion": {
+    "message": "Traduire une zone ou une image…"
+  },
+  "contextTranslateImage": {
+    "message": "Traduire cette image"
+  },
+  "providerGoogle": {
+    "message": "Google"
+  },
+  "providerLlm": {
+    "message": "LLM"
+  },
+  "commonSettings": {
+    "message": "Paramètres"
+  },
+  "commonClose": {
+    "message": "Fermer"
+  },
+  "commonDismiss": {
+    "message": "Ignorer"
+  },
+  "commonMenu": {
+    "message": "Menu"
+  },
+  "commonRetry": {
+    "message": "Réessayer"
+  },
+  "commonCancel": {
+    "message": "Annuler"
+  },
+  "commonCopy": {
+    "message": "Copier"
+  },
+  "commonSave": {
+    "message": "Enregistrer"
+  },
+  "commonTranslate": {
+    "message": "Traduire"
+  },
+  "commonTranslateAgain": {
+    "message": "Traduire à nouveau"
+  },
+  "commonReadAloud": {
+    "message": "Lire à voix haute"
+  },
+  "commonStopSpeaking": {
+    "message": "Arrêter la lecture"
+  },
+  "commonUnknown": {
+    "message": "Inconnue"
+  },
+  "commonAuto": {
+    "message": "Auto"
+  },
+  "commonNotSet": {
+    "message": "(non défini)"
+  },
+  "commonCurrentValue": {
+    "message": "$1 (actuel)"
+  },
+  "commonAvailable": {
+    "message": "Disponible"
+  },
+  "commonSoftwareOnly": {
+    "message": "Logiciel uniquement"
+  },
+  "commonNotAvailable": {
+    "message": "Non disponible"
+  },
+  "commonSaved": {
+    "message": "Enregistré."
+  },
+  "commonConnected": {
+    "message": "Connecté"
+  },
+  "commonTranslationFailed": {
+    "message": "Échec de la traduction."
+  },
+  "commonNoTextDetected": {
+    "message": "Aucun texte n’a été détecté. Vérifiez que la langue source est correcte ou choisissez « Auto »."
+  },
+  "statusLoadingImage": {
+    "message": "Chargement…"
+  },
+  "statusInitializingOcr": {
+    "message": "Initialisation…"
+  },
+  "statusRecognizingText": {
+    "message": "Reconnaissance du texte…"
+  },
+  "statusTranslating": {
+    "message": "Traduction…"
+  },
+  "optionsPageTitle": {
+    "message": "Paramètres"
+  },
+  "optionsAboutSectionTitle": {
+    "message": "À propos"
+  },
+  "optionsTranslationSectionTitle": {
+    "message": "Traduction"
+  },
+  "optionsTargetLanguage": {
+    "message": "Langue cible"
+  },
+  "optionsTranslationProvider": {
+    "message": "Service de traduction"
+  },
+  "optionsGoogleProviderHint": {
+    "message": "Aucune clé API n’est requise. Le nombre de requêtes peut être limité."
+  },
+  "optionsLlmEndpoint": {
+    "message": "Point de terminaison LLM"
+  },
+  "optionsLlmEndpointHint": {
+    "message": "Tout serveur doté d’une API compatible OpenAI, comme llama.cpp, Ollama, LM Studio, OpenRouter, etc."
+  },
+  "optionsLlmSetupLink": {
+    "message": "Guide de configuration du LLM et dépannage"
+  },
+  "optionsRemoveOriginHeader": {
+    "message": "Supprimer l’en-tête Origin"
+  },
+  "optionsRemoveOriginHeaderHint": {
+    "message": "Activez cette option pour Ollama, ou si le serveur renvoie HTTP 403 Forbidden. Elle supprime l’en-tête de requête Origin, que certains serveurs utilisent pour bloquer les requêtes des extensions de navigateur."
+  },
+  "optionsEndpointUrl": {
+    "message": "URL du point de terminaison"
+  },
+  "optionsApiKey": {
+    "message": "Clé API"
+  },
+  "optionsOptional": {
+    "message": "Facultatif"
+  },
+  "optionsShowApiKey": {
+    "message": "Afficher la clé API"
+  },
+  "optionsHideApiKey": {
+    "message": "Masquer la clé API"
+  },
+  "optionsModel": {
+    "message": "Modèle"
+  },
+  "optionsFetchModels": {
+    "message": "Lister les modèles"
+  },
+  "optionsModelNotFound": {
+    "message": "$1 (introuvable)"
+  },
+  "optionsRequestTimeout": {
+    "message": "Délai d’attente de la requête"
+  },
+  "optionsSeconds": {
+    "message": "secondes"
+  },
+  "optionsDisableModelThinking": {
+    "message": "Désactiver le raisonnement du modèle"
+  },
+  "optionsDisableModelThinkingHint": {
+    "message": "Réponses plus rapides des modèles de raisonnement. Fonctionne avec vLLM, llama.cpp et Ollama. ATTENTION : ce paramètre n’est pas pris en charge par le point de terminaison api.openai.com/v1."
+  },
+  "optionsTestConnection": {
+    "message": "Tester la connexion"
+  },
+  "optionsOcrSectionTitle": {
+    "message": "Reconnaissance de texte (OCR)"
+  },
+  "optionsOpenSourceNote": {
+    "message": "Screen OCR Translator est un logiciel open source distribué sous la licence Mozilla Public License 2.0."
+  },
+  "optionsPrivacyPolicy": {
+    "message": "Politique de confidentialité"
+  },
+  "optionsVersion": {
+    "message": "Version $1"
+  },
+  "optionsDefaultSourceLanguage": {
+    "message": "Langue pour l’OCR"
+  },
+  "optionsDefaultSourceLanguageHint": {
+    "message": "Choisissez la langue du texte d’origine, ou « Auto » pour la détecter automatiquement (la reconnaissance peut prendre un peu plus de temps)."
+  },
+  "optionsGpuAcceleration": {
+    "message": "Accélération GPU (expérimental)"
+  },
+  "optionsGpuHint": {
+    "message": "Exécute la reconnaissance de texte avec WebGPU. Selon votre navigateur, votre système et votre matériel, elle peut devenir plus rapide ou plus lente. Le processeur est utilisé si WebGPU n’est pas disponible."
+  },
+  "optionsAdjustSelection": {
+    "message": "Ajuster la sélection avant la reconnaissance"
+  },
+  "optionsAdjustSelectionHint": {
+    "message": "Déplacez ou redimensionnez la zone sélectionnée avant le début de la reconnaissance du texte."
+  },
+  "optionsShortcut": {
+    "message": "Raccourcis clavier"
+  },
+  "optionsShortcutNotSet": {
+    "message": "Non défini"
+  },
+  "optionsShortcutChange": {
+    "message": "Modifier"
+  },
+  "optionsCouldNotOpenShortcutSettings": {
+    "message": "Impossible d’ouvrir les paramètres des raccourcis clavier."
+  },
+  "optionsSee": {
+    "message": "Voir"
+  },
+  "optionsEnableWebGpuLink": {
+    "message": "comment activer WebGPU dans votre navigateur"
+  },
+  "optionsDisplaySectionTitle": {
+    "message": "Affichage"
+  },
+  "optionsUiLanguage": {
+    "message": "Langue de l’interface"
+  },
+  "optionsUiLanguageAuto": {
+    "message": "Langue par défaut"
+  },
+  "optionsDefaultDisplayMode": {
+    "message": "Mode d’affichage par défaut"
+  },
+  "optionsDisplayModeOverlay": {
+    "message": "Superposition sur la zone capturée"
+  },
+  "optionsDisplayModePanel": {
+    "message": "Panneau dans le coin inférieur droit"
+  },
+  "optionsDisplayHint": {
+    "message": "Où la traduction s’affiche après la capture."
+  },
+  "optionsDefaultOverlayMode": {
+    "message": "Vue initiale de la superposition"
+  },
+  "optionsOverlayModeTranslation": {
+    "message": "Traduction"
+  },
+  "optionsOverlayModeOriginal": {
+    "message": "Original"
+  },
+  "optionsOverlayViewTranslation": {
+    "message": "Texte traduit"
+  },
+  "optionsOverlayViewOriginal": {
+    "message": "Image d’origine"
+  },
+  "optionsDefaultOverlayModeHint": {
+    "message": "Survolez un bloc de texte pour voir la traduction et le texte d’origine. Appuyez sur Maj pour changer de vue."
+  },
+  "optionsImageHoverButton": {
+    "message": "Afficher le bouton de traduction sur les images"
+  },
+  "optionsImageHoverButtonHint": {
+    "message": "Survolez une image et cliquez sur le bouton pour la traduire."
+  },
+  "optionsSetEndpointFirst": {
+    "message": "Indiquez d’abord l’URL du point de terminaison."
+  },
+  "optionsFetchingModels": {
+    "message": "Récupération…"
+  },
+  "optionsNoModels": {
+    "message": "Le point de terminaison n’a renvoyé aucun modèle."
+  },
+  "optionsOneModelFound": {
+    "message": "1 modèle trouvé."
+  },
+  "optionsModelsFound": {
+    "message": "$1 modèles trouvés."
+  },
+  "optionsTestingConnection": {
+    "message": "Test de la connexion…"
+  },
+  "optionsSaveFailed": {
+    "message": "Impossible d’enregistrer les paramètres ($1)."
+  },
+  "popupStartingSelection": {
+    "message": "Démarrage de la sélection…"
+  },
+  "popupSourceLanguage": {
+    "message": "Langue source"
+  },
+  "popupTargetLanguage": {
+    "message": "Langue cible"
+  },
+  "popupProvider": {
+    "message": "Service de traduction"
+  },
+  "popupResultMode": {
+    "message": "Affichage"
+  },
+  "popupMoreSettings": {
+    "message": "Plus de paramètres"
+  },
+  "popupFewerSettings": {
+    "message": "Moins de paramètres"
+  },
+  "popupDisplayModeOverlay": {
+    "message": "Superposition"
+  },
+  "popupDisplayModePanel": {
+    "message": "Panneau"
+  },
+  "popupSelectArea": {
+    "message": "Traduire une zone ou une image"
+  },
+  "popupLiveTranslation": {
+    "message": "Traduction en direct"
+  },
+  "popupLiveTranslationHint": {
+    "message": "Traduire une zone de l’écran en temps réel, par exemple des sous-titres incrustés dans une vidéo."
+  },
+  "popupTranslateAllImages": {
+    "message": "Traduire toutes les images"
+  },
+  "popupTranslateAllImagesHint": {
+    "message": "Traduire automatiquement les images de ce site"
+  },
+  "pageImagesLooking": {
+    "message": "Recherche d’images…"
+  },
+  "pageImagesNone": {
+    "message": "Aucune image à traduire"
+  },
+  "pageImagesProgress": {
+    "message": "Traduction des images : $1 sur $2"
+  },
+  "pageImagesDone": {
+    "message": "Images traduites : $1 sur $2"
+  },
+  "pageImagesClose": {
+    "message": "Arrêter la traduction et fermer la superposition"
+  },
+  "popupRestrictedPage": {
+    "message": "Cette page du navigateur est protégée, l’extension ne peut donc pas y accéder. Essayez sur une page web ordinaire."
+  },
+  "popupReloadPage": {
+    "message": "Impossible de démarrer. Actualisez la page et réessayez."
+  },
+  "popupCouldNotStart": {
+    "message": "Screen OCR Translator n’a pas pu démarrer sur cette page."
+  },
+  "popupCouldNotSaveSettings": {
+    "message": "Impossible d’enregistrer les paramètres."
+  },
+  "popupLocalFilePermission": {
+    "message": "Cette extension a besoin d’une autorisation pour accéder aux fichiers locaux. Dans les paramètres de l’extension, sélectionnez « Autorisations et données » et activez « Accéder aux fichiers présents sur votre ordinateur », puis rechargez ce fichier."
+  },
+  "selectionDragArea": {
+    "message": "Faites glisser pour sélectionner une zone ou cliquez sur une image"
+  },
+  "liveSelectionHint": {
+    "message": "Faites glisser sur une zone pour la traduire en direct"
+  },
+  "selectionPressKeyToCancel": {
+    "message": "Appuyez sur $1 pour annuler"
+  },
+  "selectionResize": {
+    "message": "Redimensionner la sélection"
+  },
+  "selectionRunOcr": {
+    "message": "Traduire"
+  },
+  "liveSelectionStart": {
+    "message": "Démarrer"
+  },
+  "liveAdjustApply": {
+    "message": "Appliquer"
+  },
+  "liveAdjustRegion": {
+    "message": "Ajuster la zone"
+  },
+  "languageTargetTitle": {
+    "message": "Langue cible : $1"
+  },
+  "languageSourceTitle": {
+    "message": "Langue source : $1"
+  },
+  "languageSearchPlaceholder": {
+    "message": "Rechercher…"
+  },
+  "languageSearchLabel": {
+    "message": "Rechercher une langue"
+  },
+  "panelSelectNewRegion": {
+    "message": "Sélectionner une nouvelle zone"
+  },
+  "panelResize": {
+    "message": "Redimensionner le panneau"
+  },
+  "panelShowInOverlay": {
+    "message": "Afficher en superposition"
+  },
+  "panelDetectedLanguage": {
+    "message": "Langue détectée : $1"
+  },
+  "panelLanguageNotDetected": {
+    "message": "Langue non détectée"
+  },
+  "panelSourceLanguage": {
+    "message": "Langue source : $1"
+  },
+  "panelTranslationProvider": {
+    "message": "Service de traduction : $1"
+  },
+  "optionsOcrModel": {
+    "message": "Modèle de reconnaissance"
+  },
+  "panelOcrModel": {
+    "message": "Modèle de reconnaissance : $1"
+  },
+  "errorOcrScriptUnsupported": {
+    "message": "Le modèle de reconnaissance sélectionné ne prend pas en charge cette écriture : $1."
+  },
+  "panelRecognizeWithModel": {
+    "message": "Reconnaître avec $1"
+  },
+  "optionsOcrModelStandardPurpose": {
+    "message": "Usage général"
+  },
+  "optionsOcrModelStandardScripts": {
+    "message": "Nombreuses langues prises en charge"
+  },
+  "optionsOcrModelMangaPurpose": {
+    "message": "Affiné sur des mangas"
+  },
+  "optionsOcrModelMangaScripts": {
+    "message": "Japonais, chinois, alphabet latin"
+  },
+  "panelTranslationHeading": {
+    "message": "Traduction"
+  },
+  "panelSourceText": {
+    "message": "Texte d’origine"
+  },
+  "panelAlreadyInLanguage": {
+    "message": "Le texte est déjà en $1."
+  },
+  "panelAlreadyInTargetLanguage": {
+    "message": "Le texte est déjà dans la langue cible."
+  },
+  "liveWaitingForText": {
+    "message": "En attente de texte…"
+  },
+  "livePause": {
+    "message": "Mettre en pause"
+  },
+  "liveResume": {
+    "message": "Reprendre"
+  },
+  "liveShowOriginal": {
+    "message": "Afficher le texte d’origine"
+  },
+  "liveHideOriginal": {
+    "message": "Masquer le texte d’origine"
+  },
+  "liveTextSize": {
+    "message": "Taille du texte"
+  },
+  "livePanelCoversRegion": {
+    "message": "Aucune vidéo détectée, la capture d’écran est utilisée. Déplacez le panneau hors de la zone capturée."
+  },
+  "overlayMoveToolbar": {
+    "message": "Déplacer la barre d’outils"
+  },
+  "overlayTranslationUnavailable": {
+    "message": "Traduction indisponible"
+  },
+  "overlayAlreadyInTargetLanguage": {
+    "message": "Le texte est déjà dans la langue cible"
+  },
+  "overlayShowTranslation": {
+    "message": "Afficher la traduction"
+  },
+  "overlayHideTranslation": {
+    "message": "Masquer la traduction"
+  },
+  "overlayCopyAllOriginal": {
+    "message": "Copier l’original"
+  },
+  "overlayCopyAllTranslated": {
+    "message": "Copier la traduction"
+  },
+  "overlayReadAllOriginal": {
+    "message": "Lire l’original"
+  },
+  "overlayReadAllTranslated": {
+    "message": "Lire la traduction"
+  },
+  "overlayCopyAllText": {
+    "message": "Copier le texte"
+  },
+  "overlayReadAllText": {
+    "message": "Lire le texte"
+  },
+  "overlayShowInPanel": {
+    "message": "Afficher dans le panneau"
+  },
+  "overlayInitialView": {
+    "message": "Vue initiale"
+  },
+  "overlayEditText": {
+    "message": "Modifier le texte reconnu"
+  },
+  "overlayRecognizedAndTranslatedText": {
+    "message": "Texte reconnu et traduit"
+  },
+  "errorGoogleTranslateTimeout": {
+    "message": "Google Traduction n’a pas répondu en $1 s. Réessayez ou choisissez un autre service de traduction."
+  },
+  "errorGoogleTranslateUnreachable": {
+    "message": "Impossible de joindre Google Traduction ($1). Vérifiez votre connexion Internet ou choisissez un autre service de traduction."
+  },
+  "errorGoogleTranslateEmpty": {
+    "message": "Google Traduction n’a renvoyé aucune traduction. Réessayez ou choisissez un autre service de traduction."
+  },
+  "errorGoogleTranslateRequest": {
+    "message": "La requête à Google Traduction a échoué (HTTP $1). Réessayez plus tard ou choisissez un autre service de traduction."
+  },
+  "errorLlmEndpointNotConfigured": {
+    "message": "Aucun point de terminaison n’est configuré pour le LLM. Indiquez son URL (par exemple http://localhost:8080/v1 pour un serveur local) dans les paramètres de l’extension."
+  },
+  "errorLlmFixEndpoint": {
+    "message": "$1 Corrigez l’URL du point de terminaison dans les paramètres de l’extension."
+  },
+  "errorLlmInvalidTranslationFormat": {
+    "message": "Le LLM a renvoyé une traduction dans un format non valide, même après une nouvelle tentative."
+  },
+  "errorLlmTimeout": {
+    "message": "Le LLM n’a pas répondu en $1 s. Le modèle est peut-être lent : augmentez le délai d’attente de la requête et réessayez, ou choisissez un autre service de traduction."
+  },
+  "errorLlmUnreachable": {
+    "message": "Impossible de joindre le point de terminaison LLM ($1). Vérifiez la configuration et assurez-vous que le serveur est en cours d’exécution."
+  },
+  "errorLlmRequest": {
+    "message": "La requête au LLM a échoué (HTTP $1)."
+  },
+  "errorLlmUnexpectedResponse": {
+    "message": "Le point de terminaison LLM a renvoyé une réponse inattendue. Vérifiez que l’URL pointe vers une API compatible OpenAI (elle se termine généralement par /v1)."
+  },
+  "errorLlmEmptyResponse": {
+    "message": "Le LLM a renvoyé une réponse vide. Réessayez ou vérifiez le nom du modèle dans les paramètres."
+  },
+  "errorEndpointUnreachable": {
+    "message": "Impossible de joindre le point de terminaison ($1)."
+  },
+  "errorEndpointHttp": {
+    "message": "Le point de terminaison a renvoyé HTTP $1."
+  },
+  "errorEndpointNoModelList": {
+    "message": "Le point de terminaison n’a pas renvoyé de liste de modèles. Vérifiez que l’URL pointe vers une API compatible OpenAI (elle se termine généralement par /v1)."
+  },
+  "errorLlmInvalidAbsoluteUrl": {
+    "message": "L’URL du point de terminaison LLM n’est pas une URL absolue valide (par exemple http://localhost:8080/v1)."
+  },
+  "errorLlmHttpProtocol": {
+    "message": "L’URL du point de terminaison LLM doit commencer par http:// ou https://."
+  },
+  "errorLlmNoQueryOrFragment": {
+    "message": "L’URL du point de terminaison LLM ne doit contenir ni chaîne de requête ni fragment."
+  },
+  "errorCouldNotLoadImage": {
+    "message": "Impossible de charger l’image ($1)."
+  },
+  "errorSelectionOutsideVisibleArea": {
+    "message": "La sélection est en dehors de la zone visible."
+  },
+  "errorCanvasContext": {
+    "message": "Impossible de créer un canevas pour traiter l’image."
+  },
+  "errorEncodeCapturedImage": {
+    "message": "Impossible d’encoder l’image capturée."
+  },
+  "errorCapturedImageUnavailable": {
+    "message": "L’image capturée n’est plus disponible. Sélectionnez à nouveau la zone."
+  },
+  "errorOcrWorkerCrashed": {
+    "message": "Le processus OCR a planté."
+  },
+  "errorRecognitionStoppedResponding": {
+    "message": "La reconnaissance de texte ne répond plus."
+  },
+  "errorOcrInsufficientMemory": {
+    "message": "Échec de l’OCR : mémoire insuffisante. Libérez de la mémoire GPU ou désactivez l’accélération GPU dans les paramètres."
+  },
+  "errorOcrHostStoppedResponding": {
+    "message": "Le service OCR ne répond plus."
+  },
+  "providerDeepL": {
+    "message": "DeepL"
+  },
+  "optionsDeepLHint": {
+    "message": "Vous devez fournir votre propre clé API DeepL."
+  },
+  "optionsGetApiKey": {
+    "message": "Obtenir une clé API"
+  },
+  "optionsDeepLPlan": {
+    "message": "Offre API"
+  },
+  "errorDeepLKeyRequired": {
+    "message": "Ajoutez votre clé API DeepL dans les paramètres."
+  },
+  "errorDeepLTooLarge": {
+    "message": "Ce texte dépasse la limite de requête de DeepL. Sélectionnez une zone plus petite."
+  },
+  "errorDeepLAuth": {
+    "message": "DeepL a refusé la clé API. Vérifiez votre clé et l’offre API sélectionnée dans les paramètres."
+  },
+  "errorDeepLQuota": {
+    "message": "Le quota de traduction DeepL est épuisé. Vérifiez l’utilisation ou les limites de votre compte."
+  },
+  "errorDeepLRateLimit": {
+    "message": "Trop de requêtes. Réessayez dans un instant."
+  },
+  "errorDeepLRequest": {
+    "message": "La requête DeepL a échoué (HTTP $1)."
+  },
+  "errorDeepLResponse": {
+    "message": "DeepL a renvoyé une réponse de traduction non valide."
+  },
+  "errorDeepLTimeout": {
+    "message": "La traduction DeepL a expiré. Réessayez."
+  },
+  "errorDeepLUnreachable": {
+    "message": "Impossible de se connecter à DeepL. Vérifiez votre connexion et réessayez."
+  }
+}
