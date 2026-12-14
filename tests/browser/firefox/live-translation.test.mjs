@@ -69,6 +69,17 @@ async function listen(handler) {
 async function startTranslationServer() {
   const requests = [];
   const { server, port } = await listen((request, response) => {
+    response.setHeader("content-type", "application/json");
+    // The popup checks the provider when it opens.
+    if (request.method === "GET" && request.url === "/v1/models") {
+      response.end(JSON.stringify({ data: [{ id: "test" }] }));
+      return;
+    }
+    if (request.method !== "POST" || request.url !== "/v1/chat/completions") {
+      response.writeHead(404).end();
+      return;
+    }
+
     let body = "";
     request.on("data", (chunk) => (body += chunk));
     request.on("end", () => {
@@ -78,7 +89,6 @@ async function startTranslationServer() {
         requests.push(segment.text);
       }
       const translations = segments.map(({ id, text }) => ({ id, text: `[uk] ${text}` }));
-      response.setHeader("content-type", "application/json");
       response.end(
         JSON.stringify({
           choices: [{ message: { content: JSON.stringify({ translations }) } }],
