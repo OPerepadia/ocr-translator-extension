@@ -197,10 +197,7 @@ async function openSession(options: SessionOptions = {}): Promise<Session> {
 
   const worker =
     context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
-  const extensionId = new URL(worker.url()).host;
-  const settings = await context.newPage();
-  await settings.goto(`chrome-extension://${extensionId}/popup.html`);
-  await settings.evaluate(
+  await worker.evaluate(
     ({ port }) =>
       chrome.storage.local.set({
         uiLocale: "en",
@@ -215,7 +212,6 @@ async function openSession(options: SessionOptions = {}): Promise<Session> {
       }),
     { port: server.port },
   );
-  await settings.close();
 
   const page = await context.newPage();
   await page.route(`${PAGE_URL}**`, (route) =>
