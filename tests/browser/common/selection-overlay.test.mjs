@@ -6,13 +6,14 @@ import { transformWithOxc } from "vite";
 import { imageRectSource } from "./image-rect-source.mjs";
 
 const contentDir = new URL("../../../src/entrypoints/content/", import.meta.url);
+const sampleSource = await readFile(new URL("canvas-sample.ts", contentDir), "utf8");
 const pickerSource = await readFile(new URL("image-picker.ts", contentDir), "utf8");
 const rectSource = await imageRectSource();
 const frameSource = await readFile(new URL("frame-images.ts", contentDir), "utf8");
 const selectionSource = await readFile(new URL("selection-overlay.ts", contentDir), "utf8");
 const css = await readFile(new URL("style.css", contentDir), "utf8");
 const { code } = await transformWithOxc(
-  ["const t = (key: string) => key;", pickerSource, rectSource, frameSource, selectionSource]
+  ["const t = (key: string) => key;", sampleSource, pickerSource, rectSource, frameSource, selectionSource]
     .join("\n")
     .replace(/^import .*;\n/gm, ""),
   "selection-overlay.ts",
@@ -47,8 +48,13 @@ for (const [name, browserType] of Object.entries({ chromium, firefox })) {
             <img id="clipped" src="${svg}" style="position:absolute; left:150px; top:0; width:100px; height:100px">
           </div>
           <img id="letterboxed" src="${wideSvg}" style="position:absolute; left:620px; top:270px; width:160px; height:120px; object-fit:contain">
+          <canvas id="page" width="600" height="300" style="position:absolute; left:420px; top:250px; width:180px; height:140px; object-fit:contain"></canvas>
+          <canvas width="200" height="160" style="position:absolute; left:410px; top:240px"></canvas>
         </body>
       `);
+      await page.evaluate(() => {
+        document.querySelector("#page").getContext("2d").fillRect(50, 60, 120, 30);
+      });
       await page.addScriptTag({
         type: "module",
         content: `${code}
@@ -156,6 +162,16 @@ for (const [name, browserType] of Object.entries({ chromium, firefox })) {
       await page.mouse.click(250, 250);
       assert.deepEqual(await settled(), { kind: "image", id: "photo" });
       assert.equal(await frame.isVisible(), false);
+      await page.evaluate(() => window.release());
+
+      // The reader covers the canvas with transparent controls.
+      await start(true);
+      await page.mouse.move(510, 260);
+      assert.equal(await frame.isVisible(), false);
+      await page.mouse.move(510, 310);
+      assert.deepEqual(await frame.boundingBox(), { x: 420, y: 275, width: 180, height: 90 });
+      await page.mouse.click(510, 310);
+      assert.deepEqual(await settled(), { kind: "image", id: "page" });
       await page.evaluate(() => window.release());
 
       // Images inside open shadow roots.

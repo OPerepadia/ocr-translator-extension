@@ -38,12 +38,12 @@ const fullscreenPanelCode = await compile(
   panelStubs,
 );
 const selectionCode = await compile(
-  ["image-picker.ts", "frame-images.ts", "selection-overlay.ts"],
+  ["canvas-sample.ts", "image-picker.ts", "frame-images.ts", "selection-overlay.ts"],
   "selection",
   [await imageRectSource()],
 );
 const regionCode = await compile(
-  ["image-picker.ts", "overlay-layout.ts", "image-rect.ts", "live-region.ts"],
+  ["canvas-sample.ts", "image-picker.ts", "overlay-layout.ts", "image-rect.ts", "live-region.ts"],
   "live-region",
 );
 

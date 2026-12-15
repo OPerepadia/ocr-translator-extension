@@ -584,6 +584,9 @@
   "errorCouldNotLoadImage": {
     "message": "Impossible de charger l’image ($1)."
   },
+  "errorCouldNotReadCanvas": {
+    "message": "Impossible de lire l’image de la page."
+  },
   "errorSelectionOutsideVisibleArea": {
     "message": "La sélection est en dehors de la zone visible."
   },

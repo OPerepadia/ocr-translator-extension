@@ -6,18 +6,28 @@ Each page asks the background once whether its tab is on. The background does no
 
 ## Which images
 
-- `<img>` elements in the top frame, shown at least 250 × 250 px. Smaller ones are icons and thumbnails.
+- `<img>` and `<canvas>` elements in the top frame, shown at least 250 × 250 px.
 - The picture itself must be at least 250 × 250 px too. Lazy-loading pages often stretch a tiny placeholder over the box; it is skipped, and the image is read once the real picture loads.
 - Blurred images (a CSS `blur()` on the image) are skipped. Galleries often put a blurred copy behind the sharp picture.
 - An image the page paints over, such as the page under a reader or lightbox, waits until it is uncovered, and is left out of the count. Cards of an image that gets covered are hidden until it is uncovered. Only images on screen can be checked; the rest count as uncovered.
 - New images, and images that switch to another picture, are picked up while the session is open.
-- Images in iframes, `<canvas>` and CSS backgrounds are not read.
+- Images in iframes and CSS backgrounds are skipped.
+
+## Canvas pages
+
+Some comic readers draw each page on a canvas. While the tab is visible, [page-canvases.ts](../src/entrypoints/content/page-canvases.ts) checks canvases within one screen of the view about twice a second. It skips blank pages and waits for two matching samples before reading the full-size picture.
+
+Once a page is queued, the extension checks it for changes only while it is on screen. When it comes into view, the extension checks it right away. If the reader has drawn a new page on the same canvas, the old translation disappears and the check starts again.
+
+Some readers put an empty canvas over the page to catch clicks. Both the image picker and automatic translation look through this layer. If the reader paints over the page, the cards hide until it clears the layer.
+
+If the browser blocks access to a canvas, automatic translation skips it and continues reading other canvases. Clicking the blocked canvas in **Translate area or image** can still read the visible part from a screenshot in the top frame.
 
 ## Order and limits
 
 - One image is read at a time, since the OCR worker runs one model at a time anyway.
 - An image the user asked about goes first (a retry, or text corrected in a card), then the one nearest the view. Among several images on screen, the one that shows the largest part of itself goes first.
-- Only the images on screen and the 20 nearest ones off screen are read. The rest wait for a scroll, so a long page does not use requests for images nobody looks at. A new language or provider follows the same rule.
+- The extension reads the images on screen and up to 20 nearby images off screen. Canvases count toward that limit only within one screen of the view. A new language or provider follows the same rule.
 - Cards are drawn only for images within one screen of the view, to keep scrolling smooth.
 - When the page shows only part of an image (`object-fit: cover`, or a box that hides its overflow, such as a row that scrolls sideways), the whole image is read, but its cards are clipped to the part on show. The single-image overlay does the same.
 

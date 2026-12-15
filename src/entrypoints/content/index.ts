@@ -6,7 +6,6 @@ import type {
   LiveFrameResponse,
   LiveImageResponse,
   LiveTranslationResponse,
-  OcrImageSource,
   OcrSourceLanguagesResponse,
   TranslationProvidersResponse,
 } from "@/shared/messages";
@@ -19,6 +18,7 @@ import type {
   PipelineResult,
   PipelineStatus,
   Rect,
+  Viewport,
 } from "@/shared/types";
 import {
   getDefaultOverlayMode,
@@ -92,8 +92,9 @@ import {
   cutOffPart,
   renderedImageRect,
   visibleImageRect,
+  type ImageElement,
 } from "./image-rect";
-import { imageRequestUrl } from "./image-source";
+import { imageRequestUrl, imageSource, type ImageSource } from "./image-source";
 import { startImageHoverButton } from "./image-hover-button";
 import { answerFrameImageProbe, receiveFrameImage } from "./frame-images";
 import { startPageImages, type PageImages } from "./page-images";
@@ -391,7 +392,7 @@ export default defineContentScript({
         case "TRANSLATE_FRAME_IMAGE": {
           const { x, y } = message.point;
           const image = findImageAtPoint(x, y, getUiHost());
-          if (image instanceof HTMLImageElement) {
+          if (image && !(image instanceof HTMLIFrameElement)) {
             startImageTranslation(() => runImageElementFlow(image));
           }
           break;
@@ -794,21 +795,21 @@ function startNewSelection(): void {
   void sendRequest({ type: "START_SELECTION" });
 }
 
-async function runImageFlow(imageUrl: string): Promise<void> {
+async function runImageFlow(source: ImageSource): Promise<void> {
   startNavigationWatch(closePageUi);
   void sendRequest({ type: "PRELOAD_OCR" }).catch(() => {});
 
-  const image = findImage(imageUrl);
+  const image = findImage(source);
   await runCapture(
-    { imageUrl },
+    { image: source },
     image && renderedImageRect(image),
     image && visibleImageRect(image),
   );
 }
 
-async function runImageElementFlow(image: HTMLImageElement): Promise<void> {
-  lastContextImage = image;
-  await runImageFlow(image.currentSrc || image.src);
+async function runImageElementFlow(image: ImageElement): Promise<void> {
+  lastContextImage = image instanceof HTMLImageElement ? image : undefined;
+  await runImageFlow(imageSource(image));
 }
 
 function getUiHost(): Element | undefined {
@@ -816,19 +817,22 @@ function getUiHost(): Element | undefined {
   return root instanceof ShadowRoot ? root.host : undefined;
 }
 
-function findImage(imageUrl: string): HTMLImageElement | undefined {
+function findImage(source: ImageSource): ImageElement | undefined {
+  if (source instanceof HTMLCanvasElement) {
+    return source.isConnected ? source : undefined;
+  }
   return lastContextImage?.isConnected
     ? lastContextImage
     : Array.from(document.images).find(
         (candidate) =>
-          candidate.currentSrc === imageUrl || candidate.src === imageUrl,
+          candidate.currentSrc === source || candidate.src === source,
       );
 }
 
 // `imageRect` is where the image draws its picture, and `visibleRect` the part
 // of it the page shows; both in viewport coordinates.
 async function runCapture(
-  source: OcrImageSource,
+  source: { image: ImageSource } | { rect: Rect; viewport: Viewport },
   imageRect?: Rect,
   visibleRect?: Rect,
 ): Promise<void> {
@@ -877,25 +881,24 @@ async function runCapture(
   // taken its screenshot so the panel cannot appear in the captured image.
   await requestRunner.run({
     request: async (requestId) => {
-      let requestSource = source;
-      if ("imageUrl" in source) {
-        const imageUrl = await imageRequestUrl(source.imageUrl);
+      try {
+        const requestSource =
+          "image" in source
+            ? { imageUrl: await imageRequestUrl(source.image) }
+            : source;
         if (requestRunner.activeRequestId !== requestId) {
           throw new DOMException("Request cancelled", "AbortError");
         }
-        requestSource = { imageUrl };
-      }
-      try {
         return await sendRequest<PipelineResult>({
           type: "OCR_TRANSLATE_REQUEST",
           requestId,
           ...requestSource,
         });
       } catch (error) {
-        if (!("imageUrl" in source)) {
+        if (!("image" in source)) {
           throw error;
         }
-        return captureImageInstead(requestId, source.imageUrl, error);
+        return captureImageInstead(requestId, source.image, error);
       }
     },
     onSuccess: (result) => {
@@ -905,8 +908,8 @@ async function runCapture(
     onError: (error) => {
       presentError(serializeError(error), {
         retry:
-          "imageUrl" in source
-            ? () => void runImageFlow(source.imageUrl)
+          "image" in source
+            ? () => void runImageFlow(source.image)
             : () => void runRerecognize(sourceLanguageId ?? "auto"),
         showSourceLanguageToolbar:
           activePipelineStage === "initializing" ||
@@ -921,11 +924,11 @@ async function runCapture(
   });
 }
 
-// If the image could not be downloaded, take a screenshot of it instead.
+// If the image could not be read, take a screenshot of it instead.
 // Works only in the top frame.
 async function captureImageInstead(
   requestId: string,
-  imageUrl: string,
+  source: ImageSource,
   loadError: unknown,
 ): Promise<PipelineResult> {
   // A cancelled download can still fail later. Don't touch a newer request's UI.
@@ -937,7 +940,7 @@ async function captureImageInstead(
     window === window.top
       ? screenshotFallbackRect(
           loadError,
-          visibleImage(findImage(imageUrl)),
+          visibleImage(findImage(source)),
           viewport,
         )
       : undefined;
@@ -945,8 +948,7 @@ async function captureImageInstead(
     throw loadError;
   }
   console.debug(
-    "[Screen OCR Translator] Image download failed; reading from a screenshot",
-    imageUrl,
+    "[Screen OCR Translator] Could not read image; reading from a screenshot",
     loadError,
   );
 
@@ -969,7 +971,7 @@ async function captureImageInstead(
   });
 }
 
-function visibleImage(image: HTMLImageElement | undefined): Rect | undefined {
+function visibleImage(image: ImageElement | undefined): Rect | undefined {
   return image && visibleImageRect(image);
 }
 

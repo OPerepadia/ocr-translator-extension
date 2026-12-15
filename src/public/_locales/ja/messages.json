@@ -584,6 +584,9 @@
   "errorCouldNotLoadImage": {
     "message": "画像を読み込めませんでした（$1）。"
   },
+  "errorCouldNotReadCanvas": {
+    "message": "ページの画像を読み取れませんでした。"
+  },
   "errorSelectionOutsideVisibleArea": {
     "message": "選択範囲が表示領域の外にあります。"
   },

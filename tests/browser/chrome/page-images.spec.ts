@@ -281,6 +281,119 @@ test("translates every large image and controls them from one bar", async () => 
   }
 });
 
+test("waits for canvases to settle, reads one screen ahead and follows page turns", async () => {
+  const { context, worker } = await launch();
+  try {
+    const page = await context.newPage();
+    const image = await drawText(page, ["TEST"]);
+    await context.route(IMAGE_URL, (route) =>
+      route.fulfill({ contentType: "image/png", body: image }),
+    );
+    await context.route(PAGE_URL, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><body style="margin:0; height:2100px">
+          <canvas id="page" width="600" height="300"></canvas>
+          <canvas id="layer" width="620" height="320" style="position:absolute; inset:0 auto auto 0"></canvas>
+          <canvas id="moving" width="600" height="300"></canvas>
+          <canvas id="blocked" width="600" height="300"></canvas>
+          <canvas id="next" width="600" height="300" style="position:absolute; left:0; top:1000px"></canvas>
+          <canvas id="later" width="600" height="300" style="position:absolute; left:0; top:1700px"></canvas>
+        </body>`,
+      }),
+    );
+    await page.goto(PAGE_URL);
+    const paint = (id: string, text: string) => page.evaluate(([id, text]) => {
+      const canvas = document.querySelector<HTMLCanvasElement>(id)!;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, 600, 300);
+      ctx.fillStyle = "black";
+      ctx.font = "bold 72px sans-serif";
+      ctx.fillText(text, 50, 120);
+    }, [id, text]);
+    await paint("#later", "THIRD");
+    await paint("#moving", "MOVING");
+    await page.evaluate(async (url) => {
+      // The browser blocks pixel access after drawing a cross-origin image.
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const blocked = document.querySelector<HTMLCanvasElement>("#blocked")!;
+      blocked.getContext("2d")!.drawImage(image, 0, 0);
+      const ctx = document.querySelector<HTMLCanvasElement>("#moving")!.getContext("2d")!;
+      let tick = 0;
+      setInterval(() => {
+        ctx.fillStyle = `rgb(${++tick % 256}, 0, 0)`;
+        ctx.fillRect(0, 200, 600, 50);
+      }, 60);
+    }, IMAGE_URL);
+    await page.waitForTimeout(500);
+    const send = (type: string) => worker.evaluate(async ({ url, type }) => {
+      const [tab] = await chrome.tabs.query({ url });
+      await chrome.tabs.sendMessage(tab!.id!, { type }, { frameId: 0 });
+    }, { url: PAGE_URL, type });
+    await send("START_PAGE_IMAGES");
+    const bar = page.locator(".ocr-translate-page-bar");
+    const cards = page.locator(".ocr-translate-overlay-translation-box");
+    await expect(bar).toContainText("No images to translate");
+    await page.waitForTimeout(1200);
+    await expect(bar).toContainText("No images to translate");
+
+    // The next page is read before scrolling. The third is still too far away.
+    await paint("#next", "GOOD");
+    await expect(cards.filter({ hasText: /DE GOOD/ })).toHaveCount(1, { timeout: 30_000 });
+    await expect(page.locator("#next")).not.toBeInViewport();
+    await expect(bar).toContainText("Images translated: 1 of 1");
+
+    // A page already read off screen is checked again when it comes into view.
+    await paint("#next", "SECOND");
+    await paint("#page", "HELLO");
+    await expect(cards.filter({ hasText: /DE HELLO/ })).toBeVisible({ timeout: 30_000 });
+
+    // Painting over the page hides the cards. Clearing the layer reveals them.
+    const layer = page.locator("#layer");
+    await layer.evaluate((canvas: HTMLCanvasElement) =>
+      canvas.getContext("2d")!.fillRect(0, 0, canvas.width, canvas.height),
+    );
+    await expect(cards.filter({ hasText: /DE HELLO/ })).toBeHidden();
+    await layer.evaluate((canvas: HTMLCanvasElement) =>
+      canvas.getContext("2d")!.clearRect(0, 0, canvas.width, canvas.height),
+    );
+    await expect(cards.filter({ hasText: /DE HELLO/ })).toBeVisible();
+
+    await paint("#page", "SAMPLE");
+    await expect(cards.filter({ hasText: /DE SAMPLE/ })).toBeVisible({ timeout: 30_000 });
+    await expect(cards.filter({ hasText: /DE HELLO/ })).toHaveCount(0);
+    await expect(cards.filter({ hasText: /DE GOOD/ })).toHaveCount(1);
+    await expect(bar).toContainText("Images translated: 2 of 2");
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await expect(cards.filter({ hasText: /DE GOOD/ })).toHaveCount(0);
+    await expect(cards.filter({ hasText: /DE SECOND/ })).toBeVisible({ timeout: 30_000 });
+    await expect(cards.filter({ hasText: /DE THIRD/ })).toHaveCount(1, { timeout: 30_000 });
+    await expect(page.locator("#later")).not.toBeInViewport();
+    await expect(bar).toContainText("Images translated: 3 of 3");
+
+    await send("STOP_PAGE_IMAGES");
+    await expect(cards).toHaveCount(0);
+    await send("START_SELECTION");
+    await page.locator(".ocr-translate-selection-overlay").waitFor();
+    await page.mouse.move(200, 200);
+    await expect(page.locator(".ocr-translate-image-picker-frame")).toBeVisible();
+    await page.mouse.click(200, 200);
+    await expect(cards.filter({ hasText: /DE SECOND/ })).toBeVisible({ timeout: 30_000 });
+
+    // Only a manual click can fall back to a screenshot.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await send("START_SELECTION");
+    await page.locator(".ocr-translate-selection-overlay").waitFor();
+    await page.mouse.click(200, 450);
+    await expect(cards.filter({ hasText: /DE TEST/ })).toBeVisible({ timeout: 30_000 });
+  } finally {
+    await context.close();
+  }
+});
+
 // A 1x1 picture, as lazy-loading pages show before the real one.
 const PLACEHOLDER =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";

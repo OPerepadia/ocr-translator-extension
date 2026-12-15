@@ -47,11 +47,13 @@ import {
   cutOffPart,
   imageClippers,
   MIN_PICTURE_SIZE,
+  pictureSize,
   renderedImageRect,
   type ImageClipper,
+  type ImageElement,
 } from "./image-rect";
 import { isImageCovered } from "./image-picker";
-import { imageRequestUrl } from "./image-source";
+import { imageRequestUrl, imageSource, type ImageSource } from "./image-source";
 import { languageName } from "./language-picker";
 import {
   isOverlayable,
@@ -59,6 +61,7 @@ import {
   overlayTargetLanguage,
 } from "./overlay";
 import { clamp, createOverlayRegion, type OverlayRegion } from "./overlay-region";
+import { watchPageCanvases } from "./page-canvases";
 import { imagesInReach, nextImageIndex } from "./page-image-queue";
 import {
   createToolbarDragHandle,
@@ -84,8 +87,8 @@ type Task = "recognize" | "translate";
 
 interface Job {
   id: number;
-  image: HTMLImageElement;
-  url: string;
+  image: ImageElement;
+  source: ImageSource;
   /** Work still to do. */
   task?: Task;
   /** Set while a request runs. */
@@ -133,7 +136,7 @@ const EDGE = 8;
 
 export function startPageImages(options: PageImagesOptions): PageImages {
   const settingsRepository = createSettingsRepository();
-  const jobs = new Map<HTMLImageElement, Job>();
+  const jobs = new Map<ImageElement, Job>();
   const events = new AbortController();
   const listen = { signal: events.signal } as const;
   let nextJobId = 1;
@@ -172,6 +175,7 @@ export function startPageImages(options: PageImagesOptions): PageImages {
 
   // Images can grow, shrink or move without the page scrolling.
   const resizeObserver = new ResizeObserver(() => schedule());
+  const canvases = watchPageCanvases(isLargePicture, onCanvasChange, schedule);
   // Class and style changes can also open a reader or lightbox over images,
   // so they move nothing but are checked again.
   const mutationObserver = new MutationObserver((records) => {
@@ -361,28 +365,45 @@ export function startPageImages(options: PageImagesOptions): PageImages {
       job.clippers = undefined;
       // An image that shows another picture now is found again below, as a
       // new one, once that picture has loaded.
-      const url = pictureUrl(job.image);
-      if (!job.image.isConnected || (url && url !== job.url)) {
+      const source = imageSource(job.image);
+      if (!job.image.isConnected || (source && source !== job.source)) {
         removeJob(job);
       }
     }
     for (const image of Array.from(document.images)) {
       if (!jobs.has(image) && isLargePicture(image)) {
-        jobs.set(image, {
-          id: nextJobId++,
-          image,
-          url: pictureUrl(image),
-          task: "recognize",
-          priority: 0,
-          errorDismissed: false,
-          stale: false,
-          draws: 0,
-        });
-        resizeObserver.observe(image);
+        addJob(image);
       }
     }
+    canvases.scan();
     bar.render();
     pump();
+  }
+
+  function onCanvasChange(canvas: HTMLCanvasElement, ready: boolean): void {
+    const previous = jobs.get(canvas);
+    if (previous) {
+      removeJob(previous);
+    }
+    if (ready) {
+      addJob(canvas);
+    }
+    bar.render();
+    schedule();
+  }
+
+  function addJob(image: ImageElement): void {
+    jobs.set(image, {
+      id: nextJobId++,
+      image,
+      source: imageSource(image),
+      task: "recognize",
+      priority: 0,
+      errorDismissed: false,
+      stale: false,
+      draws: 0,
+    });
+    resizeObserver.observe(image);
   }
 
   function removeJob(job: Job): void {
@@ -401,6 +422,9 @@ export function startPageImages(options: PageImagesOptions): PageImages {
     }
     const view = viewSize();
     const shown = [...jobs.values()].flatMap((job) => {
+      if (job.image instanceof HTMLCanvasElement && !canvases.isNearby(job.image)) {
+        return [];
+      }
       const rect = renderedImageRect(job.image);
       // An image under a reader or lightbox waits until it is uncovered.
       return rect && !(job.task && checkCovered(job, rect))
@@ -439,7 +463,7 @@ export function startPageImages(options: PageImagesOptions): PageImages {
     try {
       if (task === "recognize") {
         const rect = renderedImageRect(job.image);
-        const imageUrl = await imageRequestUrl(job.url);
+        const imageUrl = await imageRequestUrl(job.source);
         if (!current()) {
           return;
         }
@@ -1072,6 +1096,7 @@ export function startPageImages(options: PageImagesOptions): PageImages {
     events.abort();
     mutationObserver.disconnect();
     resizeObserver.disconnect();
+    canvases.close();
     for (const job of jobs.values()) {
       cancel(job);
       job.region?.clear();
@@ -1100,21 +1125,14 @@ export function startPageImages(options: PageImagesOptions): PageImages {
   };
 }
 
-function pictureUrl(image: HTMLImageElement): string {
-  return image.currentSrc || image.src;
-}
-
-// Large by what the element shows of its picture. Its ancestors may hide it
-// for now, such as in a row of images that scrolls sideways; it is still read.
-// A small picture stretched over a large box is usually a lazy-loading
-// placeholder, so the picture itself must be large too. Blurred pictures are
-// backdrops, such as a gallery's blurred copy behind the sharp one.
-function isLargePicture(image: HTMLImageElement): boolean {
+// A small picture stretched over a large box is often a placeholder.
+// Blurred copies behind the sharp picture are backdrops.
+function isLargePicture(image: ImageElement): boolean {
+  const size = pictureSize(image);
   if (
-    !image.complete ||
-    image.naturalWidth < MIN_PICTURE_SIZE ||
-    image.naturalHeight < MIN_PICTURE_SIZE ||
-    !pictureUrl(image) ||
+    (image instanceof HTMLImageElement && (!image.complete || !imageSource(image))) ||
+    size.width < MIN_PICTURE_SIZE ||
+    size.height < MIN_PICTURE_SIZE ||
     isBlurred(image)
   ) {
     return false;
@@ -1130,7 +1148,7 @@ function isLargePicture(image: HTMLImageElement): boolean {
 }
 
 // A CSS blur on the image itself. blur(0px) leaves it sharp.
-function isBlurred(image: HTMLImageElement): boolean {
+function isBlurred(image: ImageElement): boolean {
   const radius = /blur\(\s*([\d.]+)/.exec(getComputedStyle(image).filter)?.[1];
   return radius !== undefined && parseFloat(radius) > 0;
 }

@@ -2,7 +2,7 @@ import { t } from "@/shared/i18n";
 import type { Rect } from "@/shared/types";
 import { TRANSLATE_ICON } from "./icons";
 import { findImageAtPoint } from "./image-picker";
-import { MIN_PICTURE_SIZE, visibleImageRect } from "./image-rect";
+import { MIN_PICTURE_SIZE, visibleImageRect, type ImageElement } from "./image-rect";
 
 const MOUNT_RETRY_MS = 3000;
 
@@ -15,11 +15,11 @@ export interface ImageHoverButtonOptions {
   mountUi(): Promise<void>;
   /** True while the button should stay hidden. */
   isPaused(): boolean;
-  onTranslate(image: HTMLImageElement): void;
+  onTranslate(image: ImageElement): void;
 }
 
 interface Picture {
-  image: HTMLImageElement;
+  image: ImageElement;
   rect: Rect;
 }
 
@@ -29,8 +29,8 @@ export function startImageHoverButton(
   options: ImageHoverButtonOptions,
 ): () => void {
   let button: HTMLButtonElement | undefined;
-  let target: HTMLImageElement | undefined;
-  let clicked: HTMLImageElement | undefined;
+  let target: ImageElement | undefined;
+  let clicked: ImageElement | undefined;
   let point: { x: number; y: number } | undefined;
   let frame = 0;
   let stopped = false;
@@ -216,7 +216,7 @@ function pictureAt(
   ignore: Element | undefined,
 ): Picture | undefined {
   const image = findImageAtPoint(x, y, ignore);
-  if (!(image instanceof HTMLImageElement)) {
+  if (!image || image instanceof HTMLIFrameElement) {
     return undefined;
   }
   const rect = visibleImageRect(image);

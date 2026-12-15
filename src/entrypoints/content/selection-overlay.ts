@@ -2,7 +2,7 @@ import type { Rect } from "@/shared/types";
 import { t } from "@/shared/i18n";
 import { findFrameImage, type FrameImage } from "./frame-images";
 import { findImageAtPoint } from "./image-picker";
-import { visibleImageRect } from "./image-rect";
+import { visibleImageRect, type ImageElement } from "./image-rect";
 
 interface Point {
   x: number;
@@ -11,7 +11,7 @@ interface Point {
 
 type Handle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
 type PickedImage =
-  | { kind: "image"; image: HTMLImageElement }
+  | { kind: "image"; image: ImageElement }
   // An image in an iframe, translated by that frame's content script.
   | { kind: "frame-image"; image: FrameImage };
 type DragState =

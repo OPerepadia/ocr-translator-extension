@@ -1,9 +1,9 @@
 import type { Rect } from "@/shared/types";
-import { renderedImageRect } from "./image-rect";
+import { sampleCanvas } from "./canvas-sample";
+import { renderedImageRect, type ImageElement } from "./image-rect";
 
 // Elements that paint content over whatever is under them.
 const REPLACED_ELEMENTS = new Set([
-  "canvas",
   "embed",
   "iframe",
   "img",
@@ -14,6 +14,7 @@ const REPLACED_ELEMENTS = new Set([
 
 // Smaller images are icons and the like. A press on one starts an area.
 const MIN_IMAGE_SIZE = 30;
+const CANVAS_SAMPLE_AGE_MS = 150;
 
 // The topmost image a user can see at a viewport point, or the iframe showing
 // a page there; its own content script looks inside it. Hit testing already
@@ -25,25 +26,24 @@ export function findImageAtPoint(
   x: number,
   y: number,
   ignore?: Element,
-): HTMLImageElement | HTMLIFrameElement | undefined {
+): ImageElement | HTMLIFrameElement | undefined {
   const stack = elementsAtPoint(document, x, y, ignore);
 
   for (const [index, element] of stack.entries()) {
     if (
-      (element instanceof HTMLIFrameElement ||
-        (element instanceof HTMLImageElement && isSelectableImage(element))) &&
+      (element instanceof HTMLIFrameElement || isSelectableImage(element)) &&
       !isCovered(element, stack.slice(0, index))
     ) {
-      return element instanceof HTMLImageElement && !showsPictureAt(element, x, y)
-        ? undefined
-        : element;
+      return element instanceof HTMLIFrameElement || showsPictureAt(element, x, y)
+        ? element
+        : undefined;
     }
   }
   return undefined;
 }
 
 // Whether the picture itself, not an empty bar beside it, is at the point.
-function showsPictureAt(image: HTMLImageElement, x: number, y: number): boolean {
+function showsPictureAt(image: ImageElement, x: number, y: number): boolean {
   const rect = renderedImageRect(image);
   return (
     !rect ||
@@ -62,7 +62,7 @@ const COVER_INSET = 8;
 // are tested, so a sticky header over part of it does not count. Undefined
 // when none of it is in the viewport, where hit testing can't tell.
 export function isImageCovered(
-  image: HTMLImageElement,
+  image: ImageElement,
   visible: Rect,
   ignore?: Element,
 ): boolean | undefined {
@@ -110,16 +110,19 @@ export function elementsAtPoint(
   });
 }
 
-// Overlays that stay within the image (captions, badges, transparent click
-// catchers) leave it visible; a painted layer reaching past it hides it.
+// Ignore small badges and captions. A larger painted layer hides the image.
 function isCovered(target: Element, above: Element[]): boolean {
   const bounds = target.getBoundingClientRect();
-  return above.some(
-    (element) =>
-      !element.contains(target) &&
-      !isWithin(element.getBoundingClientRect(), bounds) &&
-      paints(element),
-  );
+  return above.some((element) => {
+    if (element.contains(target)) {
+      return false;
+    }
+    const box = element.getBoundingClientRect();
+    // Readers can stack a canvas exactly over the page.
+    const fullLayer =
+      element instanceof HTMLCanvasElement && isWithin(bounds, box);
+    return (fullLayer || !isWithin(box, bounds)) && paints(element);
+  });
 }
 
 function isWithin(inner: DOMRect, outer: DOMRect): boolean {
@@ -133,13 +136,19 @@ function isWithin(inner: DOMRect, outer: DOMRect): boolean {
 
 function paints(element: Element): boolean {
   const style = getComputedStyle(element);
-  if (style.opacity === "0") {
+  if (
+    style.opacity === "0" ||
+    (element instanceof HTMLCanvasElement &&
+      !element.checkVisibility({ checkOpacity: true }))
+  ) {
     return false;
   }
   return (
     REPLACED_ELEMENTS.has(element.localName) ||
     style.backgroundImage !== "none" ||
-    !isTransparent(style.backgroundColor)
+    !isTransparent(style.backgroundColor) ||
+    (element instanceof HTMLCanvasElement &&
+      sampleCanvas(element, CANVAS_SAMPLE_AGE_MS).kind !== "transparent")
   );
 }
 
@@ -151,10 +160,21 @@ function isTransparent(color: string): boolean {
   );
 }
 
-function isSelectableImage(image: HTMLImageElement): boolean {
-  if (!image.currentSrc && !image.src) {
+function isSelectableImage(image: Element): image is ImageElement {
+  if (!(image instanceof HTMLImageElement || image instanceof HTMLCanvasElement)) {
     return false;
   }
   const rect = image.getBoundingClientRect();
-  return rect.width >= MIN_IMAGE_SIZE && rect.height >= MIN_IMAGE_SIZE;
+  if (rect.width < MIN_IMAGE_SIZE || rect.height < MIN_IMAGE_SIZE) {
+    return false;
+  }
+  if (image instanceof HTMLImageElement) {
+    return Boolean(image.currentSrc || image.src);
+  }
+  if (!image.checkVisibility({ checkOpacity: true })) {
+    return false;
+  }
+  // An unreadable canvas can still be captured from a screenshot.
+  const { kind } = sampleCanvas(image, CANVAS_SAMPLE_AGE_MS);
+  return kind === "picture" || kind === "unreadable";
 }

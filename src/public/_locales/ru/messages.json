@@ -584,6 +584,9 @@
   "errorCouldNotLoadImage": {
     "message": "Не удалось загрузить изображение ($1)."
   },
+  "errorCouldNotReadCanvas": {
+    "message": "Не удалось прочитать изображение со страницы."
+  },
   "errorSelectionOutsideVisibleArea": {
     "message": "Выбранная область находится за пределами видимой части страницы."
   },

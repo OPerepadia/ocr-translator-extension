@@ -1,18 +1,27 @@
 import type { Rect } from "@/shared/types";
 import { getRenderedImageRect } from "./overlay-layout";
 
+export type ImageElement = HTMLImageElement | HTMLCanvasElement;
+
 // Pictures smaller than this are icons and thumbnails.
 export const MIN_PICTURE_SIZE = 250;
 
-// Where an <img> draws its picture, without object-fit bars. With
+export function pictureSize(image: ImageElement) {
+  return image instanceof HTMLImageElement
+    ? { width: image.naturalWidth, height: image.naturalHeight }
+    : { width: image.width, height: image.height };
+}
+
+// Where an image or canvas draws its picture, without object-fit bars. With
 // object-fit: cover or none this can reach past the element, which shows only
 // part of it. Undefined while the image has no size.
-export function renderedImageRect(image: HTMLImageElement): Rect | undefined {
+export function renderedImageRect(image: ImageElement): Rect | undefined {
   const rect = image.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) {
     return undefined;
   }
   const style = getComputedStyle(image);
+  const size = pictureSize(image);
   return getRenderedImageRect({
     elementRect: {
       x: rect.x,
@@ -20,8 +29,8 @@ export function renderedImageRect(image: HTMLImageElement): Rect | undefined {
       width: rect.width,
       height: rect.height,
     },
-    naturalWidth: image.naturalWidth,
-    naturalHeight: image.naturalHeight,
+    naturalWidth: size.width,
+    naturalHeight: size.height,
     objectFit: style.objectFit,
     objectPosition: style.objectPosition,
   });
@@ -38,7 +47,7 @@ export interface ImageClipper {
 // picture larger than it, and the ancestors that hide their overflow, such as
 // a row of images that scrolls sideways. The window is not one of them: what it
 // hides is only scrolled out of view.
-export function imageClippers(image: HTMLImageElement): ImageClipper[] {
+export function imageClippers(image: ImageElement): ImageClipper[] {
   const clippers: ImageClipper[] = [{ element: image, x: true, y: true }];
   // An absolutely placed element escapes the overflow of ancestors below its
   // containing block, and a fixed one escapes all of them unless one holds it.
@@ -89,7 +98,8 @@ export function clipRect(
     const box = element.getBoundingClientRect();
     // The image crops at its own edge; an ancestor at the inside of its
     // border, without its scrollbars.
-    const own = element instanceof HTMLImageElement;
+    const own =
+      element instanceof HTMLImageElement || element instanceof HTMLCanvasElement;
     const boxLeft = own ? box.left : box.left + element.clientLeft;
     const boxTop = own ? box.top : box.top + element.clientTop;
     if (x) {
@@ -121,7 +131,7 @@ export function cutOffPart(rect: Rect, visible: Rect | undefined): Rect | undefi
 
 // The part of an image's picture the page shows, in viewport coordinates.
 // Undefined when the page hides all of it.
-export function visibleImageRect(image: HTMLImageElement): Rect | undefined {
+export function visibleImageRect(image: ImageElement): Rect | undefined {
   const rect = renderedImageRect(image);
   return rect && clipRect(rect, imageClippers(image));
 }

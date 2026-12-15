@@ -584,6 +584,9 @@
   "errorCouldNotLoadImage": {
     "message": "Не вдалося завантажити зображення ($1)."
   },
+  "errorCouldNotReadCanvas": {
+    "message": "Не вдалося прочитати зображення зі сторінки."
+  },
   "errorSelectionOutsideVisibleArea": {
     "message": "Виділена ділянка перебуває за межами видимої області."
   },

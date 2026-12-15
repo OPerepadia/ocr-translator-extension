@@ -6,7 +6,7 @@ import test from "node:test";
 import { Builder, By, Origin } from "selenium-webdriver";
 import * as firefox from "selenium-webdriver/firefox.js";
 
-test("initializes the Firefox OCR host and recognizes data URLs and iframe blobs", {
+test("recognizes data URLs, canvases and iframe blobs in Firefox", {
   timeout: 120_000,
 }, async () => {
   const extensionPath = resolve(".output/firefox-mv3");
@@ -149,14 +149,22 @@ test("initializes the Firefox OCR host and recognizes data URLs and iframe blobs
       "cyrillic",
     );
     assert.ok(autoOcr?.blocks?.length >= 2);
-    await checkBlobImageInFrame(driver);
+    await checkPageImages(driver);
   } finally {
     await driver.quit();
   }
 });
 
-async function checkBlobImageInFrame(driver) {
+async function checkPageImages(driver) {
   const server = createServer((request, response) => {
+    if (request.url === "/pixel.png") {
+      response.writeHead(200, { "Content-Type": "image/png" });
+      response.end(Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+        "base64",
+      ));
+      return;
+    }
     response.writeHead(200, { "Content-Type": "text/html" });
     response.end(request.url === "/frame"
       ? '<!doctype html><img id="sample" style="position:absolute;left:12vw;top:12vh;width:40vw;height:36vh">'
@@ -182,6 +190,57 @@ async function checkBlobImageInFrame(driver) {
     await driver.switchTo().newWindow("tab");
     const page = await driver.getWindowHandle();
     await driver.get(url);
+    const send = async (type) => {
+      await driver.switchTo().window(control);
+      const started = await driver.executeAsyncScript(function (url, type) {
+        const done = arguments[arguments.length - 1];
+        browser.tabs.query({}).then((tabs) => {
+          const tab = tabs.find((tab) => tab.url === url);
+          return browser.tabs.sendMessage(tab.id, { type }, { frameId: 0 });
+        }).then(() => done(true), (error) => done(String(error)));
+      }, url, type);
+      assert.equal(started, true);
+      await driver.switchTo().window(page);
+    };
+    // The first canvas is blocked. It must not prevent sampling the next one.
+    const blocked = await driver.executeScript(async () => {
+      const image = new Image();
+      image.src = `http://localhost:${location.port}/pixel.png`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = 600;
+      canvas.height = 300;
+      document.body.append(canvas);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      try {
+        ctx.getImageData(0, 0, 1, 1);
+        return false;
+      } catch (error) {
+        return error.name === "SecurityError";
+      }
+    });
+    assert.equal(blocked, true);
+    await driver.executeScript(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 600;
+      canvas.height = 300;
+      canvas.style.cssText = "position:absolute;left:0;top:125vh";
+      const drawing = canvas.getContext("2d");
+      drawing.fillStyle = "white";
+      drawing.fillRect(0, 0, 600, 300);
+      drawing.fillStyle = "black";
+      drawing.font = "bold 80px sans-serif";
+      drawing.fillText("HELLO", 60, 150);
+      document.body.append(canvas);
+    });
+    await send("START_PAGE_IMAGES");
+    await driver.wait(async () => driver.executeScript(() =>
+      document.querySelector("ocr-translate-ui")?.shadowRoot
+        .querySelector(".ocr-translate-page-image")?.textContent.includes("HELLO"),
+    ), 30_000, "The next canvas should be read before scrolling past the blocked one");
+    await send("STOP_PAGE_IMAGES");
+
     await driver.switchTo().frame(await driver.findElement(By.css("iframe")));
     await driver.executeAsyncScript(function () {
       const done = arguments[arguments.length - 1];
@@ -210,20 +269,7 @@ async function checkBlobImageInFrame(driver) {
       document.querySelector("iframe").getBoundingClientRect().toJSON(),
     );
 
-    await driver.switchTo().window(control);
-    const started = await driver.executeAsyncScript(function (url) {
-      const done = arguments[arguments.length - 1];
-      browser.tabs.query({}).then((tabs) => {
-        const tab = tabs.find((tab) => tab.url === url);
-        return browser.tabs.sendMessage(
-          tab.id,
-          { type: "START_SELECTION" },
-          { frameId: 0 },
-        );
-      }).then(() => done(true), (error) => done(String(error)));
-    }, url);
-    assert.equal(started, true);
-    await driver.switchTo().window(page);
+    await send("START_SELECTION");
     await driver.wait(async () => driver.executeScript(() =>
       Boolean(document.querySelector("ocr-translate-ui")?.shadowRoot.querySelector(".ocr-translate-selection-overlay")),
     ), 10_000);

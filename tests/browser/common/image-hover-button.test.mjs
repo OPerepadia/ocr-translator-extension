@@ -11,6 +11,7 @@ const { code } = await transformWithOxc(
   [
     "const t = (key: string) => key;",
     await read("icons.ts"),
+    await read("canvas-sample.ts"),
     await read("image-picker.ts"),
     await read("overlay-layout.ts"),
     await read("image-rect.ts"),
@@ -183,6 +184,41 @@ for (const [name, browserType] of Object.entries({ chromium, firefox })) {
       await nextPaint(page);
       await page.mouse.move(250, 250);
       await button.waitFor({ state: "visible" });
+
+      // An empty canvas has no picture to translate.
+      await page.evaluate(() => {
+        document.querySelector("#wide").remove();
+        const canvas = document.createElement("canvas");
+        canvas.id = "canvas";
+        canvas.width = 400;
+        canvas.height = 300;
+        canvas.style.cssText = "position:absolute; left:350px; top:260px; width:400px; height:600px";
+        document.body.append(canvas);
+      });
+      await page.mouse.move(500, 500);
+      await nextPaint(page);
+      assert.equal(await button.isVisible(), false);
+
+      // A single line on a large page, under a transparent input layer.
+      await page.evaluate(() => {
+        const canvas = document.querySelector("#canvas");
+        canvas.width = 1600;
+        canvas.height = 2400;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "black";
+        ctx.font = "52px sans-serif";
+        ctx.fillText("SAMPLE", 142, 310);
+        const layer = canvas.cloneNode();
+        layer.id = "input";
+        document.body.append(layer);
+      });
+      await nextPaint(page);
+      await page.mouse.move(505, 505);
+      await button.waitFor({ state: "visible" });
+      await button.click();
+      assert.deepEqual(await page.evaluate(() => window.translated), ["big", "canvas"]);
 
       // Stopping removes the button and the listeners.
       await page.evaluate(() => window.stop());

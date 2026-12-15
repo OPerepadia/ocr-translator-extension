@@ -584,6 +584,9 @@
   "errorCouldNotLoadImage": {
     "message": "无法加载图片（$1）。"
   },
+  "errorCouldNotReadCanvas": {
+    "message": "无法读取页面上的图片。"
+  },
   "errorSelectionOutsideVisibleArea": {
     "message": "所选区域位于可见范围之外。"
   },

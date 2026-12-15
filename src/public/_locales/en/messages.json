@@ -680,6 +680,10 @@
     "message": "Could not load image ($1).",
     "description": "$1 is the underlying image loading error detail."
   },
+  "errorCouldNotReadCanvas": {
+    "message": "Could not read the picture from the page.",
+    "description": "Shown when the extension cannot read a picture that the page drew on a canvas."
+  },
   "errorSelectionOutsideVisibleArea": {
     "message": "Selection is outside the visible area."
   },

@@ -49,6 +49,8 @@ To translate images with one click, enable **Show translate button on images** i
 
 To translate all images on a page, turn on **Translate all images** in the popup. It translates the images as you scroll through the page.
 
+This also works with comic readers that draw pages on a canvas. Automatic translation waits for pages to finish drawing and reads up to one screen ahead. If a page is skipped, use **Translate area or image** and click the page or drag around the text.
+
 Keyboard shortcuts:
 
 - Chrome: `Ctrl+Shift+F` by default.
