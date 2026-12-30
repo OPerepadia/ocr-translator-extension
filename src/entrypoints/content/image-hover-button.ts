@@ -2,9 +2,13 @@ import { t } from "@/shared/i18n";
 import type { Rect } from "@/shared/types";
 import { TRANSLATE_ICON } from "./icons";
 import { findImageAtPoint } from "./image-picker";
-import { MIN_PICTURE_SIZE, visibleImageRect, type ImageElement } from "./image-rect";
+import { visibleImageRect, type ImageElement } from "./image-rect";
 
 const MOUNT_RETRY_MS = 3000;
+// Smaller images are icons and avatars.
+const MIN_AREA = 200 * 200;
+// Skip thin strips, such as logos and dividers.
+const MIN_SHORT_SIDE = 100;
 
 export interface ImageHoverButtonOptions {
   /** The UI root, once it is mounted where the page shows it. */
@@ -220,7 +224,9 @@ function pictureAt(
     return undefined;
   }
   const rect = visibleImageRect(image);
-  return rect && rect.width >= MIN_PICTURE_SIZE && rect.height >= MIN_PICTURE_SIZE
-    ? { image, rect }
-    : undefined;
+  return rect && isBigEnough(rect) ? { image, rect } : undefined;
+}
+
+function isBigEnough({ width, height }: Rect): boolean {
+  return width * height >= MIN_AREA && Math.min(width, height) >= MIN_SHORT_SIDE;
 }

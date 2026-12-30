@@ -43,8 +43,13 @@ for (const [name, browserType] of Object.entries({ chromium, firefox })) {
       await page.setContent(`
         <body style="margin:0; height:3000px">
           <img id="big" src="${svg(10, 10)}" style="position:absolute; left:100px; top:150px; width:300px; height:260px">
-          <img id="small" src="${svg(10, 10)}" style="position:absolute; left:500px; top:150px; width:200px; height:200px">
+          <img id="small" src="${svg(10, 10)}" style="position:absolute; left:500px; top:150px; width:190px; height:190px">
           <img id="wide" src="${svg(20, 10)}" style="position:absolute; left:100px; top:450px; width:520px; height:520px; object-fit:contain">
+          <img id="screenshot" src="${svg(1080, 364)}" style="position:absolute; left:100px; top:1100px; width:510px; height:172px">
+          <img id="strip" src="${svg(728, 90)}" style="position:absolute; left:20px; top:1300px; width:728px; height:90px">
+          <img id="tall-screenshot" src="${svg(364, 1080)}" style="position:absolute; left:100px; top:1450px; width:172px; height:510px">
+          <img id="tall-strip" src="${svg(90, 728)}" style="position:absolute; left:320px; top:1450px; width:90px; height:728px">
+          <img id="preview" src="${svg(900, 1600)}" style="position:absolute; left:450px; top:1450px; width:152px; height:272px">
         </body>
       `);
       await page.addScriptTag({
@@ -184,6 +189,27 @@ for (const [name, browserType] of Object.entries({ chromium, firefox })) {
       await nextPaint(page);
       await page.mouse.move(250, 250);
       await button.waitFor({ state: "visible" });
+
+      // A wide, short screenshot gets the button. A thin strip does not.
+      await page.evaluate(() => window.scrollTo(0, 1000));
+      await page.mouse.move(250, 180);
+      await button.waitFor({ state: "visible" });
+      assert.deepEqual(await button.boundingBox(), { x: 570, y: 108, width: 32, height: 32 });
+      await page.mouse.move(250, 345);
+      await button.waitFor({ state: "hidden" });
+
+      // Tall, narrow images follow the same rule.
+      await page.mouse.move(200, 600);
+      await button.waitFor({ state: "visible" });
+      assert.deepEqual(await button.boundingBox(), { x: 232, y: 458, width: 32, height: 32 });
+      await page.mouse.move(365, 600);
+      await button.waitFor({ state: "hidden" });
+
+      // So do smaller previews.
+      await page.mouse.move(500, 600);
+      await button.waitFor({ state: "visible" });
+      assert.deepEqual(await button.boundingBox(), { x: 562, y: 458, width: 32, height: 32 });
+      await page.evaluate(() => window.scrollTo(0, 0));
 
       // An empty canvas has no picture to translate.
       await page.evaluate(() => {
