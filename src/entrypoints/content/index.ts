@@ -821,12 +821,18 @@ function findImage(source: ImageSource): ImageElement | undefined {
   if (source instanceof HTMLCanvasElement) {
     return source.isConnected ? source : undefined;
   }
-  return lastContextImage?.isConnected
-    ? lastContextImage
-    : Array.from(document.images).find(
-        (candidate) =>
-          candidate.currentSrc === source || candidate.src === source,
-      );
+  // Firefox shows its menu on Shift+right-click without firing contextmenu,
+  // so the remembered image may belong to an earlier translation.
+  if (
+    lastContextImage?.isConnected &&
+    (lastContextImage.currentSrc === source || lastContextImage.src === source)
+  ) {
+    return lastContextImage;
+  }
+  return Array.from(document.images).find(
+    (candidate) =>
+      candidate.currentSrc === source || candidate.src === source,
+  );
 }
 
 // `imageRect` is where the image draws its picture, and `visibleRect` the part
